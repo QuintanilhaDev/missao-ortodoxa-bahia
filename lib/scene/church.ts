@@ -1055,7 +1055,8 @@ export function createChurch(opts: ChurchOptions): ChurchHandle {
     camera.position.copy(basePos);
     const bob = Math.sin(state.travelled * 3.4) * 0.034 * state.bobEnv;
     const sway = Math.cos(state.travelled * 1.7) * 0.022 * state.bobEnv;
-    const idle = state.travelling ? 0 : 1;
+    // deriva de repouso: para quando o cursor está sobre um santo, para o botão não fugir
+    const idle = state.travelling || opts.fast ? 0 : 1 - state.hoverK;
     camera.position.y += bob + Math.sin(t * 0.6) * 0.02 * idle;
     if (state.place === 'hero') camera.position.z += Math.sin(t * 0.17) * 0.22 * idle;
     tmp.subVectors(lookTarget, basePos).normalize();
