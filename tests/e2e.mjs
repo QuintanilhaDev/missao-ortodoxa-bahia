@@ -153,9 +153,12 @@ console.log('\nDesktop · experiência cinemática (1280×720)');
         await page.keyboard.press('Escape');
         await phase(page, 'hero');
       }
+      await page.waitForFunction(() => !window.__missao.debug().travelling && window.__missao.debug().place === 'hero', null, { timeout: 90000 });
       const from = (await dbg(page)).cam;
       await page.click(`[data-area="${id}"]`);
       await phase(page, 'area');
+      const f0 = (await dbg(page)).frames;
+      await page.waitForFunction((f) => window.__missao.debug().frames >= f + 2, f0, { timeout: 60000 }); // câmera já redesenhada
       const d = await dbg(page);
       ok(d.place === id, `chegou em ${d.place}`);
       ok(Math.hypot(d.cam[0] - from[0], d.cam[1] - from[1], d.cam[2] - from[2]) > 2, 'a câmera quase não andou');
@@ -186,7 +189,7 @@ console.log('\nDesktop · experiência cinemática (1280×720)');
     await page.waitForFunction(() => window.__missao.phase === 'area' && window.__missao.dest === 'cronograma', null, { timeout: 90000 });
   });
   await test('o foco vai para o painel ao chegar', async () => {
-    ok(await page.evaluate(() => document.activeElement?.classList.contains('panel')), 'foco fora do painel');
+    await page.waitForFunction(() => document.activeElement?.classList.contains('panel'), null, { timeout: 15000 });
   });
   await test('trocar de aba troca a tela', async () => {
     await page.locator('.panel .tabs button', { hasText: 'Aulas de catequese' }).click();
@@ -248,6 +251,24 @@ console.log('\nDesktop · experiência cinemática (1280×720)');
   await test('área fechada para o perfil ganha cadeado no botão', async () => {
     ok((await page.locator('[data-area="coro"] .hot-lock').count()) === 1, 'sem cadeado');
     ok((await page.locator('[data-area="catequese"] .hot-lock').count()) === 0, 'cadeado indevido');
+  });
+  await test('botão com cadeado mantém o tamanho dos outros e não cobre vizinhos', async () => {
+    await page.waitForTimeout(1500);
+    const bs = [];
+    for (const el of await page.locator('.hot-btn').all()) bs.push(await el.boundingBox());
+    ok(Math.abs(bs[3].height - bs[1].height) < 4, `altura do botão fechado: ${bs[3].height} (os outros: ${bs[1].height})`);
+    ok(bs[3].width < 320, `largura do botão fechado: ${bs[3].width}`);
+    for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) {
+      const a = bs[i];
+      const b = bs[j];
+      ok(a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1 || a.y + a.height <= b.y + 1 || b.y + b.height <= a.y + 1, `${i + 1} e ${j + 1} se sobrepõem`);
+    }
+  });
+  await test('o cadeado fica na mesma linha do nome da área', async () => {
+    const lock = await page.locator('[data-area="coro"] .hot-lock').boundingBox();
+    const txt = await page.locator('[data-area="coro"] .hot-txt').boundingBox();
+    ok(lock.x >= txt.x + txt.width - 1, 'cadeado não está à direita do texto');
+    ok(lock.y >= txt.y - 4 && lock.y + lock.height <= txt.y + txt.height + 4, 'cadeado fora da linha');
   });
   await test('entrar na área fechada explica o bloqueio', async () => {
     await page.click('[data-area="coro"]');
@@ -394,6 +415,20 @@ console.log('\nCelular · versão simples (390×844)');
     await page.locator('.s-card[data-area="mesa"]').tap();
     await page.waitForSelector('.sheet .seg');
     ok((await page.locator('.sheet .seg button').allTextContents()).join('|') === 'Ágapes|Recursos', 'módulos errados');
+  });
+  await test('cartão de área fechada mantém o formato dos outros', async () => {
+    await page.locator('.sheet .back').tap();
+    await page.waitForSelector('.sheet', { state: 'detached' });
+    await page.locator('.role-btn').tap();
+    await page.locator('.role-pop button', { has: page.locator('b', { hasText: /^Catecúmeno$/ }) }).tap();
+    await page.waitForSelector('.s-card.locked');
+    const a = await page.locator('.s-card.locked').first().boundingBox();
+    const b = await page.locator('.s-card:not(.locked)').first().boundingBox();
+    ok(Math.abs(a.height - b.height) < 6, `altura ${a.height} contra ${b.height}`);
+    await page.locator('.role-btn').tap();
+    await page.locator('.role-pop button', { has: page.locator('b', { hasText: /^Membro$/ }) }).tap();
+    await page.locator('.s-card[data-area="mesa"]').tap();
+    await page.waitForSelector('.sheet .seg');
   });
   await test('Membro assume um item do ágape', async () => {
     await page.locator('.sheet .tabs button', { hasText: 'Itens e responsáveis' }).tap();

@@ -41,10 +41,12 @@ export default function Cinema({ fast, onFail }: { fast: boolean; onFail: () => 
 
   const setPhase = useCallback((p: Phase) => {
     phaseRef.current = p;
+    if (window.__missao) window.__missao.phase = p;
     setPhaseState(p);
   }, []);
   const setDest = useCallback((d: DestId | null) => {
     destRef.current = d;
+    if (window.__missao) window.__missao.dest = d;
     setDestState(d);
   }, []);
 

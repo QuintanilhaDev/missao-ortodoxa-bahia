@@ -19,7 +19,7 @@ export function AreaContent({ area: areaId, onGoto }: { area: AreaId; onGoto?: (
   if (!mod) {
     const roleName = ROLES.find((r) => r.id === role)!.name;
     return (
-      <div className="locked" data-locked="true">
+      <div className="area-locked" data-locked="true">
         <div className="lock-ic" aria-hidden="true" />
         <h3>Área fechada para este perfil</h3>
         <p>O perfil <b>{roleName}</b> não acessa {area.title}. No sistema, o que o perfil não acessa nem aparece no menu.</p>

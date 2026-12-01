@@ -257,12 +257,12 @@ export function createChurch(opts: ChurchOptions): ChurchHandle {
   // colunas do arco
   const bigCol = G(new THREE.CylinderGeometry(0.34, 0.38, WALL_H - 1.1, 28));
   const bigBase = G(new THREE.BoxGeometry(1.0, 0.6, 1.0));
-  const bigCap = G(new THREE.CylinderGeometry(0.5, 0.36, 0.42, 16));
+  const bigCap = G(new THREE.CylinderGeometry(0.62, 0.4, 0.46, 4));
   for (const sx of [-1, 1]) {
     const x = sx * (AP_A + 0.3);
     add(bigBase, mStone, x, 0.3, Z0 + 0.45);
     add(bigCol, mCol, x, 0.6 + (WALL_H - 1.1) / 2, Z0 + 0.45);
-    add(bigCap, mGoldTrim, x, WALL_H - 0.25, Z0 + 0.45);
+    add(bigCap, mStone, x, WALL_H - 0.25, Z0 + 0.45).rotation.y = Math.PI / 4;
   }
 
   // altar com toalha e cruz
@@ -284,7 +284,7 @@ export function createChurch(opts: ChurchOptions): ChurchHandle {
 
   const colGeo = G(new THREE.CylinderGeometry(0.4, 0.44, 4.5, 28));
   const baseGeo = G(new THREE.BoxGeometry(1.05, 0.5, 1.05));
-  const capGeo = G(new THREE.CylinderGeometry(0.56, 0.42, 0.4, 16));
+  const capGeo = G(new THREE.CylinderGeometry(0.74, 0.46, 0.42, 4));
   const abacusGeo = G(new THREE.BoxGeometry(1.34, 0.16, 1.34));
   const archShape = new THREE.Shape();
   archShape.moveTo(-2, 0);
@@ -305,7 +305,7 @@ export function createChurch(opts: ChurchOptions): ChurchHandle {
     for (const z of COL_Z) {
       add(baseGeo, mStone, x, 0.25, z);
       add(colGeo, mCol, x, 2.75, z);
-      add(capGeo, mGoldTrim, x, 5.2, z);
+      add(capGeo, mStone, x, 5.2, z).rotation.y = Math.PI / 4;
       add(abacusGeo, mStone, x, 5.5, z);
     }
     for (const zc of bays) {
@@ -395,11 +395,11 @@ export function createChurch(opts: ChurchOptions): ChurchHandle {
 
   // manuais: bandeja de areia com velas finas
   const standGeo = G(new THREE.CylinderGeometry(0.03, 0.06, 1.2, 10));
-  const footGeo = G(new THREE.CylinderGeometry(0.1, 0.24, 0.1, 16));
+  const footGeo = G(new THREE.CylinderGeometry(0.2, 0.22, 0.05, 20));
   const trayGeo = G(new THREE.CylinderGeometry(0.44, 0.28, 0.09, 24));
   const candleStand = (x: number, z: number, n = 11, scale = 1) => {
     add(standGeo, mBrass, x, 0.6 * scale, z).scale.setScalar(scale);
-    add(footGeo, mBrass, x, 0.05, z);
+    add(footGeo, mBrass, x, 0.025, z);
     add(trayGeo, mBrass, x, 1.24 * scale, z).scale.setScalar(scale);
     for (let i = 0; i < n; i++) {
       const a = i * 2.4;
@@ -577,22 +577,33 @@ export function createChurch(opts: ChurchOptions): ChurchHandle {
     add(G(new THREE.CylinderGeometry(0.09, 0.12, 1.25, 6)), mWood, 0, 0.7, 0, g);
     klirosTop.position.y = 1.32;
     g.add(klirosTop);
-    add(G(new THREE.ConeGeometry(0.72, 0.62, 4, 1)), mWood, 0, 0.3, 0, klirosTop).rotation.y = Math.PI / 4;
-    const pageMat = std({ map: texPages, emissive: 0xffe0a0, emissiveMap: texPages, emissiveIntensity: 0.05, roughness: 0.85, color: 0xb8ab90 });
-    const pageGeo = G(new THREE.PlaneGeometry(0.62, 0.42));
-    for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * Math.PI * 2;
-      const p = add(pageGeo, pageMat, Math.sin(a) * 0.3, 0.3, Math.cos(a) * 0.3, klirosTop);
-      p.rotation.y = a;
-      p.rotation.x = -0.86;
+    const pageMat = std({ map: texPages, roughness: 0.85, color: 0xb8ab90 });
+    const boardGeo = G(new THREE.BoxGeometry(0.86, 0.04, 0.6));
+    const bookGeo = G(new THREE.BoxGeometry(0.72, 0.03, 0.46));
+    const lipGeo = G(new THREE.BoxGeometry(0.86, 0.07, 0.04));
+    for (const a of [0, Math.PI]) {
+      const yaw = new THREE.Group();
+      yaw.rotation.y = a;
+      klirosTop.add(yaw);
+      const slope = new THREE.Group();
+      slope.position.set(0, 0.2, 0.25);
+      slope.rotation.x = 0.72;
+      yaw.add(slope);
+      add(boardGeo, mWood, 0, 0, 0, slope);
+      add(bookGeo, pageMat, 0, 0.036, -0.01, slope);
+      add(lipGeo, mBrass, 0, 0.035, 0.3, slope);
     }
+    add(G(new THREE.BoxGeometry(0.9, 0.06, 0.1)), mBrass, 0, 0.42, 0, klirosTop);
+    add(G(new THREE.BoxGeometry(0.3, 0.2, 0.3)), mWood, 0, 0.02, 0, klirosTop);
     // estalas do coro
-    const stall = G(new THREE.BoxGeometry(0.5, 2.0, 1.1));
-    const arm = G(new THREE.BoxGeometry(0.75, 0.12, 0.1));
-    for (let i = 0; i < 4; i++) {
-      add(stall, mWood, AISLE_X - 0.3, 1.0, -9.8 + i * 1.2);
-      add(arm, mBrass, AISLE_X - 0.6, 1.1, -10.35 + i * 1.2);
-    }
+    // estalas: encosto alto, assento e divisórias
+    const backGeo = G(new THREE.BoxGeometry(0.14, 2.3, 4.9));
+    const seatGeo = G(new THREE.BoxGeometry(0.55, 0.5, 4.9));
+    const divGeo = G(new THREE.BoxGeometry(0.62, 1.25, 0.1));
+    add(backGeo, mWood, AISLE_X - 0.09, 1.15, -8.0);
+    add(seatGeo, mWood, AISLE_X - 0.43, 0.25, -8.0);
+    add(G(new THREE.BoxGeometry(0.2, 0.08, 4.9)), mBrass, AISLE_X - 0.12, 2.32, -8.0);
+    for (let i = 0; i <= 4; i++) add(divGeo, mWood, AISLE_X - 0.43, 0.63, -10.4 + i * 1.2);
     const tallGeo = G(new THREE.CylinderGeometry(0.04, 0.12, 1.5, 10));
     const tall = (x: number, z: number) => {
       add(tallGeo, mBrass, x, 0.75, z);
@@ -767,7 +778,7 @@ export function createChurch(opts: ChurchOptions): ChurchHandle {
     lectern.rotation.y = 0.35;
     scene.add(lectern);
     const tilt = new THREE.Group();
-    tilt.position.set(0, 1.395, 0);
+    tilt.position.set(0, 1.405, 0.005);
     tilt.rotation.x = 0.42;
     lectern.add(tilt);
     tilt.add(pagePivot);
@@ -1163,8 +1174,10 @@ export function createChurch(opts: ChurchOptions): ChurchHandle {
       if (q.life >= 1) q.s.visible = false;
     }
     // a página vira a cada poucos segundos
-    const pg = (t % 7) / 1.6;
-    pagePivot.rotation.z = pg < 1 ? (pg * pg * (3 - 2 * pg)) * Math.PI : 0;
+    const pg = Math.min(1, (t % 9) / 1.8);
+    const pgE = pg * pg * (3 - 2 * pg);
+    pagePivot.rotation.z = pgE * Math.PI;
+    pagePivot.visible = pg > 0.02 && pg < 0.98;
 
     // roda do calendário
     wheelKick *= Math.pow(0.25, dt);
@@ -1173,7 +1186,7 @@ export function createChurch(opts: ChurchOptions): ChurchHandle {
     wheel[2].rotation.z -= dt * (0.09 + wheelKick * 0.7);
     wheel[3].rotation.z += dt * 0.02;
 
-    klirosTop.rotation.y = Math.sin(t * 0.25) * 0.5 + t * 0.05;
+    klirosTop.rotation.y = 0.5 + Math.sin(t * 0.22) * 0.28;
     const atCoro = state.place === 'coro' || state.hover === 'coro' ? 1 : 0.2;
     for (const nt of notes) {
       const k = (t * 0.22 + nt.seed) % 1;
