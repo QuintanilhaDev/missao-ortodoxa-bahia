@@ -1,59 +1,32 @@
-# Missão Ortodoxa da Bahia · Sistema da Missão
+# Missão Ortodoxa da Bahia
 
-Experiência navegável do Sistema da Missão: o visitante entra em uma igreja ortodoxa, onde o ícone dos cinco santos padres é o afresco da abside. Cada santo leva a uma área do sistema, e a câmera caminha pela nave até lá.
+Plataforma da Missão em formato de app: catequese (agenda, histórico, dúvidas e fontes), cronograma, ágapes, recursos, coro, tarefas, pessoas e finanças.
 
-| Santo | Área | Módulos |
-| --- | --- | --- |
-| Santo Atanásio, o Grande | Catequese | Catecúmenos, turmas, dúvidas, biblioteca, aulas, presença, gravações |
-| São Gregório de Nissa | Cronograma | Calendário, confirmações, aulas assistidas, batismos e crismas, calendário litúrgico |
-| São Basílio, o Grande | Início | Painel, tarefas, pessoas e acessos |
-| São Gregório, o Teólogo | Coro | Repertório, modo leitura, impressão |
-| São Cirilo de Alexandria | Ágapes e Recursos | Ágapes, recursos, finanças |
+**Autor:** Mateus Quintanilha
 
-O seletor **Ver como** troca entre os sete perfis (Padre, Administrador, Catequista, Membro, Catecúmeno, Coro e Orçamentista). O que o perfil não acessa não aparece, como no sistema real.
+Acesso: https://quintanilhadev.github.io/missao-ortodoxa-bahia/
 
-> **Demonstração.** Nomes, datas e números são fictícios. Nada é enviado a servidor algum: as ações ficam guardadas só no navegador de quem usa. Login, banco de dados e integração com o Google entram nas fases seguintes do plano.
+## O que a plataforma faz
 
-## Duas versões
+- **Agenda da catequese**: cada tema acontece no sábado 14h e no domingo 18h. A agenda pode ser assinada no Google Calendar ou baixada em `.ics`, e cada encontro tem seu botão "Google Calendar". O link de cada reunião é gerado automaticamente e é único por encontro.
+- **Gravações e materiais**: a gravação é assistida dentro do app, sem opção de baixar. Slides e resumos são só para leitura, sem baixar e sem compartilhar. As fontes (links e arquivos) podem ser abertas, baixadas e compartilhadas.
+- **Dúvidas**: a pergunta vai para os catequistas. Um escreve a resposta e o outro valida: aprova, ou altera o texto, inclui fontes e materiais e indica uma catequese do histórico. Se houve alteração, o autor aceita ou não. Os dois conversam antes do envio. A resposta só é enviada quando os dois concordam. Depois, o catequista pode pedir para torná-la pública; quem perguntou decide.
+- **Recursos**: depois da bênção do padre, quem fez a demanda envia os dados de pagamento, acompanha a entrega e envia a nota. Gabriel paga, lança na planilha e registra o recebimento na missão.
 
-- **Desktop**: cena 3D em tempo real (Three.js), com percurso de câmera, velas, incenso, lâmpadas que balançam quando a câmera passa, piso com reflexo e a logo que reage ao cursor e acende o selo do piso.
-- **Celular**: versão simples e leve, sem 3D, com os mesmos conteúdos.
+Esta versão é uma demonstração com dados fictícios, guardados no próprio aparelho. O menu de perfil permite ver o sistema como cada pessoa.
 
-Teclado no desktop: `1` a `5` entram nas áreas, `Esc` volta à pintura.
-
-## Rodar
+## Desenvolvimento
 
 ```bash
 npm install
-cp .env.example .env.local
-npm run dev
+npm run dev          # http://localhost:3000
+npm run build        # gera a pasta out/ (site estático)
+npm test             # testes de lógica
+node tests/serve.mjs & npm run test:e2e   # testes de navegador sobre o build
 ```
 
-## Variáveis de ambiente
+Variáveis (ver `.env.example`): `NEXT_PUBLIC_BASE_PATH` e `NEXT_PUBLIC_SITE_URL`.
 
-| Variável | Para que serve |
-| --- | --- |
-| `NEXT_PUBLIC_SITE_URL` | Endereço público do site (metadados e compartilhamento) |
-| `NEXT_PUBLIC_SITE_NAME` | Nome exibido no título e no cabeçalho |
-| `NEXT_PUBLIC_DEMO` | `1` mostra o aviso de demonstração; `0` esconde |
+## App Android
 
-## Testes
-
-```bash
-npm run lint
-npm run typecheck
-npm test            # regras de acesso e do estado da demonstração
-npm run build && npm start -- -p 3100
-npm run test:e2e    # navegador: desktop e celular (usa o Chrome instalado)
-```
-
-## Estrutura
-
-- `app/` — página, layout e estilos
-- `components/` — experiência cinemática, versão simples e telas dos módulos
-- `lib/data.ts` — módulos, abas e matriz de acesso por perfil
-- `lib/store.ts` — estado da demonstração (funções puras)
-- `lib/scene/` — a igreja: geometria, materiais e câmera
-- `public/img/` — a pintura recortada, os rostos e o selo
-
-Autor: Mateus Quintanilha
+A pasta `android/` contém o app que espelha a plataforma: ele abre o endereço publicado, então toda atualização do site aparece no app na hora.

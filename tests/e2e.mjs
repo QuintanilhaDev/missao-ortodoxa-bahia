@@ -1,463 +1,393 @@
-// Bateria de navegador: desktop cinemático e versão simples de celular.
-// Uso: BASE=http://localhost:3100 node tests/e2e.mjs
+// Testes de navegador contra o build estático. Uso: node tests/serve.mjs & node tests/e2e.mjs
 import { chromium } from 'playwright-core';
 
-const BASE = process.env.BASE || 'http://localhost:3100';
-const CHROME = process.env.CHROME || '/usr/bin/google-chrome';
-const AREAS = [
-  ['catequese', 'Catequese'], ['cronograma', 'Cronograma'], ['base', 'Início'], ['coro', 'Coro'], ['mesa', 'Ágapes e Recursos'],
-];
-
-const results = [];
-let n = 0;
-async function test(name, fn) {
-  n++;
-  try {
-    await fn();
-    results.push({ n, name, ok: true });
-    console.log(`  ✓ ${String(n).padStart(2, '0')} ${name}`);
-  } catch (e) {
-    results.push({ n, name, ok: false, err: String(e.message || e).split('\n')[0] });
-    console.log(`  ✗ ${String(n).padStart(2, '0')} ${name}\n      ${String(e.message || e).split('\n')[0]}`);
-  }
+const BASE = process.env.BASE ?? 'http://localhost:3100/missao-ortodoxa-bahia/';
+const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+let pass = 0;
+const fails = [];
+async function t(name, fn) {
+  try { await fn(); pass++; } catch (e) { fails.push(`${name}: ${String(e.message).split('\n')[0]}`); }
 }
-const ok = (cond, msg) => {
-  if (!cond) throw new Error(msg);
-};
+const ok = (c, m) => { if (!c) throw new Error(m ?? 'falhou'); };
 
-const browser = await chromium.launch({
-  executablePath: CHROME,
-  args: ['--no-sandbox', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-});
+async function open(vp, q = '') {
+  const ctx = await browser.newContext({ viewport: vp });
+  const p = await ctx.newPage();
+  p.errs = [];
+  p.on('pageerror', (e) => p.errs.push(e.message));
+  p.on('console', (m) => { if (m.type() === 'error') p.errs.push(m.text()); });
+  await p.goto(BASE + q);
+  await p.waitForSelector('.shell');
+  return p;
+}
+const wide = (p) => p.viewportSize().width >= 960;
+async function como(p, role) {
+  if ((await p.getAttribute('.shell', 'data-role')) === role) return;
+  await p.click(wide(p) ? '.me' : '.me-btn');
+  await p.click(`[data-role="${role}"]`);
+  await p.waitForSelector(`.shell[data-role="${role}"]`);
+}
+async function ir(p, path) { await p.evaluate((h) => { location.hash = '#/' + h; }, path); await p.waitForTimeout(120); }
+const txt = async (p) => { await p.waitForTimeout(120); return p.innerText('.content'); };
+const btn = (p, name) => p.getByRole('button', { name, exact: true });
 
-const errorsOf = (page) => {
-  const errs = [];
-  page.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
-  page.on('pageerror', (e) => errs.push(e.message));
-  return errs;
-};
-const phase = (page, p) => page.waitForFunction((x) => window.__missao?.phase === x, p, { timeout: 90000 });
-const dbg = (page) => page.evaluate(() => window.__missao.debug());
-const rounded = (page) =>
-  page.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => parseFloat(getComputedStyle(e).borderTopLeftRadius) > 0).map((e) => e.className || e.tagName).slice(0, 5));
-const overflowX = (page) => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+/* ── Carga, navegação e aparência ── */
+for (const vp of [{ width: 390, height: 844 }, { width: 360, height: 640 }, { width: 1280, height: 800 }]) {
+  const tag = `${vp.width}px`;
+  const p = await open(vp);
+  await t(`${tag} carrega sem erros`, async () => { ok((await p.title()).includes('Missão Ortodoxa'), 'título'); await p.waitForTimeout(300); ok(p.errs.length === 0, p.errs[0]); });
+  await t(`${tag} navegação certa para o tamanho`, async () => {
+    ok((await p.isVisible('.side')) === vp.width >= 960, 'lateral'); ok((await p.isVisible('.bnav')) === vp.width < 960, 'barra inferior');
+  });
+  await t(`${tag} sem rolagem horizontal em nenhum módulo`, async () => {
+    for (const h of ['inicio', 'catequese/agenda', 'catequese/historico/t01', 'catequese/duvidas/d2', 'catequese/biblioteca', 'cronograma/eventos', 'cronograma/liturgico', 'tarefas', 'recursos/demandas/dm1', 'recursos/cotacoes/dm3', 'agapes', 'coro/leitura', 'pessoas/cadastro', 'financas/prioridades']) {
+      await ir(p, h);
+      const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      ok(over <= 0, `${h} estoura ${over}px`);
+    }
+  });
+  await t(`${tag} cantos retos em tudo`, async () => {
+    await ir(p, 'catequese/agenda');
+    const r = await p.evaluate(() => [...document.querySelectorAll('*')].filter((e) => parseFloat(getComputedStyle(e).borderTopLeftRadius) > 0).length);
+    ok(r === 0, `${r} elementos arredondados`);
+  });
+  await t(`${tag} alvos de toque com pelo menos 34px`, async () => {
+    await ir(p, 'catequese/agenda');
+    const small = await p.evaluate(() => [...document.querySelectorAll('.content button, .content a.btn, .bnav button')].filter((e) => { const b = e.getBoundingClientRect(); return b.width > 0 && b.height < 34; }).length);
+    ok(small === 0, `${small} alvos pequenos`);
+  });
+  await p.context().close();
+}
 
-// ================= DESKTOP =================
-console.log('\nDesktop · experiência cinemática (1280×720)');
+/* ── Agenda: Google Calendar e link automático ── */
 {
-  const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
-  const page = await ctx.newPage();
-  const errs = errorsOf(page);
-  await page.goto(`${BASE}/?rapido=1`);
-
-  await test('entra no modo cinemático', async () => {
-    await page.waitForSelector('.app[data-mode="cinema"]', { timeout: 30000 });
+  const p = await open({ width: 390, height: 844 });
+  await ir(p, 'catequese/agenda');
+  await t('agenda: assinar no Google Calendar aponta para o .ics publicado', async () => {
+    const h = decodeURIComponent(await p.getAttribute('a:has-text("Assinar no Google Calendar")', 'href'));
+    ok(h.startsWith('https://calendar.google.com/calendar/render?cid=webcal://') && h.endsWith('/agenda-catequese.ics'), h);
   });
-  await test('carrega a cena e chega à pintura', async () => {
-    await phase(page, 'hero');
+  await t('agenda: filtro de turma troca o arquivo', async () => {
+    await p.click('.gcal .seg button:has-text("Sábado 14h")');
+    ok((await p.getAttribute('a:has-text("Baixar arquivo .ics")', 'href')).endsWith('agenda-catequese-sabado.ics'));
+    ok((await p.locator('.sess').count()) === 7, 'só sábados');
+    await p.click('.gcal .seg button:has-text("As duas turmas")');
   });
-  await test('a pintura dos santos está revelada', async () => {
-    await page.waitForFunction(() => window.__missao.debug().paint === 1, null, { timeout: 30000 });
-  });
-  await test('a cena está desenhando quadros', async () => {
-    const a = (await dbg(page)).frames;
-    await page.waitForFunction((f) => window.__missao.debug().frames > f, a, { timeout: 30000 });
-  });
-  await test('o canvas não está preto', async () => {
-    const buf = await page.screenshot({ clip: { x: 440, y: 260, width: 400, height: 200 } });
-    ok(buf.length > 40000, `imagem pequena demais (${buf.length} bytes): tela vazia?`);
-  });
-  await test('há velas acesas na igreja', async () => {
-    ok((await dbg(page)).candles > 100, 'poucas velas');
-  });
-  await test('título principal visível', async () => {
-    await page.waitForSelector('.hero-copy h1', { state: 'visible' });
-    ok((await page.textContent('.hero-copy h1')).replace(/\s+/g, ' ').includes('Sistema da Missão'), 'título errado');
-  });
-  await test('cinco botões sobre os santos', async () => {
-    ok((await page.locator('.hot-btn').count()) === 5, 'contagem errada');
-  });
-  const boxes = [];
-  await test('todos os botões cabem na tela', async () => {
-    await page.waitForTimeout(1500);
-    for (const el of await page.locator('.hot-btn').all()) boxes.push(await el.boundingBox());
-    for (const b of boxes) ok(b.x >= 0 && b.y >= 0 && b.x + b.width <= 1280 && b.y + b.height <= 720, `fora da tela: ${JSON.stringify(b)}`);
-  });
-  await test('os botões não se sobrepõem', async () => {
-    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
-      const a = boxes[i];
-      const b = boxes[j];
-      ok(a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1 || a.y + a.height <= b.y + 1 || b.y + b.height <= a.y + 1, `botões ${i + 1} e ${j + 1} se sobrepõem`);
+  await t('agenda: os três arquivos .ics respondem como calendário', async () => {
+    for (const f of ['agenda-catequese.ics', 'agenda-catequese-sabado.ics', 'agenda-catequese-domingo.ics']) {
+      const r = await p.request.get(BASE + f);
+      ok(r.status() === 200 && (await r.text()).includes('BEGIN:VEVENT'), f);
     }
   });
-  await test('os botões seguem a ordem dos santos, da esquerda para a direita', async () => {
-    const xs = boxes.map((b) => b.x + b.width / 2);
-    ok(xs.every((x, i) => i === 0 || x > xs[i - 1]), 'ordem errada');
+  await t('agenda: cada encontro tem botão do Google Calendar com o link da reunião', async () => {
+    const hs = await p.$$eval('.sess a:has-text("Google Calendar")', (a) => a.map((x) => x.href));
+    ok(hs.length === 14, `${hs.length} encontros`);
+    ok(hs.every((h) => new URL(h).searchParams.get('location').startsWith('https://meet.jit.si/')), 'link');
+    ok(new Set(hs.map((h) => new URL(h).searchParams.get('location'))).size === 14, 'links únicos');
   });
-  await test('os botões não cobrem a marca nem o seletor de perfil', async () => {
-    const top = [await page.locator('.seal').boundingBox(), await page.locator('.role-btn').boundingBox()];
-    for (const b of boxes) for (const t of top) ok(b.x + b.width <= t.x || t.x + t.width <= b.x || b.y >= t.y + t.height || t.y >= b.y + b.height, 'sobreposição com o topo');
+  await t('agenda: catequista vê o link gerado; catecúmeno não', async () => {
+    await como(p, 'gabriel'); ok((await p.locator('.meet code').count()) === 14);
+    await como(p, 'catec'); ok((await p.locator('.meet code').count()) === 0);
   });
-  await test('cada botão traz o nome da área e do santo', async () => {
-    const txt = await page.locator('.hot-btn').allTextContents();
-    AREAS.forEach(([, title], i) => ok(txt[i].includes(title), `falta ${title}`));
-    ok(txt[0].includes('Atanásio') && txt[4].includes('Cirilo'), 'santos trocados');
-  });
-  await test('passar o cursor ilumina o santo', async () => {
-    await page.hover('[data-area="coro"]');
-    await page.waitForFunction(() => window.__missao.debug().halo[3] > 0.5, null, { timeout: 30000 });
-  });
-  await test('o olhar da câmera acompanha o santo sob o cursor', async () => {
-    await page.waitForFunction(() => window.__missao.debug().hoverK > 0.5, null, { timeout: 30000 });
-  });
-  await test('tirar o cursor apaga o destaque', async () => {
-    await page.mouse.move(640, 600);
-    await page.waitForFunction(() => window.__missao.debug().halo[3] < 0.2, null, { timeout: 30000 });
-  });
-  await test('mover o ponteiro desloca a câmera (paralaxe)', async () => {
-    await page.mouse.move(100, 360);
-    await page.waitForTimeout(2500);
-    const a = (await dbg(page)).cam[0];
-    await page.mouse.move(1180, 360);
-    await page.waitForTimeout(2500);
-    const b = (await dbg(page)).cam[0];
-    ok(Math.abs(a - b) > 0.15, `câmera parada: ${a} → ${b}`);
-  });
-  await test('a logo acende o selo do piso e o lustre', async () => {
-    const before = (await dbg(page)).chand;
-    await page.hover('.seal');
-    await page.waitForFunction(() => window.__missao.debug().seal > 0.5, null, { timeout: 30000 });
-    ok((await dbg(page)).chand > before, 'o lustre não reagiu');
-    await page.mouse.move(640, 600);
-  });
-  await test('a logo inclina na direção do cursor', async () => {
-    await page.mouse.move(900, 500);
-    const tx = await page.evaluate(() => document.querySelector('.seal').style.getPropertyValue('--tx'));
-    ok(parseFloat(tx) > 5, `sem inclinação: ${tx}`);
-  });
-  await test('nenhum canto arredondado na tela principal', async () => {
-    const r = await rounded(page);
-    ok(r.length === 0, `arredondados: ${r.join(', ')}`);
-  });
-  await test('sem rolagem horizontal', async () => {
-    ok((await overflowX(page)) <= 0, 'há sobra horizontal');
-  });
-  await test('a tela "O projeto" não existe mais', async () => {
-    ok((await page.getByText('O projeto', { exact: true }).count()) === 0, 'ainda aparece');
-  });
-
-  for (const [id, title] of AREAS) {
-    const i = AREAS.findIndex((a) => a[0] === id);
-    await test(`${title}: o botão leva a câmera até a área`, async () => {
-      if ((await page.evaluate(() => window.__missao.phase)) !== 'hero') {
-        await page.keyboard.press('Escape');
-        await phase(page, 'hero');
-      }
-      await page.waitForFunction(() => !window.__missao.debug().travelling && window.__missao.debug().place === 'hero', null, { timeout: 90000 });
-      const from = (await dbg(page)).cam;
-      await page.click(`[data-area="${id}"]`);
-      await phase(page, 'area');
-      const f0 = (await dbg(page)).frames;
-      await page.waitForFunction((f) => window.__missao.debug().frames >= f + 2, f0, { timeout: 60000 }); // câmera já redesenhada
-      const d = await dbg(page);
-      ok(d.place === id, `chegou em ${d.place}`);
-      ok(Math.hypot(d.cam[0] - from[0], d.cam[1] - from[1], d.cam[2] - from[2]) > 2, 'a câmera quase não andou');
-    });
-    await test(`${title}: painel abre com o título certo`, async () => {
-      await page.waitForSelector('.panel h2', { state: 'visible' });
-      ok((await page.textContent('.panel h2')) === title, 'título errado');
-    });
-    await test(`${title}: painel cabe na tela e fica do lado oposto à cena`, async () => {
-      await page.waitForTimeout(1300); // fim da animação de entrada
-      const b = await page.locator('.panel').boundingBox();
-      ok(b.x >= 0 && b.x + b.width <= 1280 && b.y >= 0 && b.y + b.height <= 720, 'painel fora da tela');
-      const side = id === 'coro' || id === 'mesa' ? 'left' : 'right';
-      ok(side === 'left' ? b.x < 200 : b.x > 500, `lado errado (${Math.round(b.x)})`);
-    });
-    await test(`${title}: endereço e doca acompanham`, async () => {
-      ok((await page.evaluate(() => location.hash)) === `#${id}`, 'hash errado');
-      ok((await page.locator('.dock button.on').textContent()).includes(title), 'doca não marca a área');
-      ok(i >= 0, 'área desconhecida');
-    });
-  }
-
-  await test('as lâmpadas balançam depois que a câmera passa', async () => {
-    ok((await dbg(page)).lampEnergy > 0.05, 'lâmpadas paradas');
-  });
-  await test('a doca leva direto de uma área a outra', async () => {
-    await page.locator('.dock button', { hasText: 'Cronograma' }).click();
-    await page.waitForFunction(() => window.__missao.phase === 'area' && window.__missao.dest === 'cronograma', null, { timeout: 90000 });
-  });
-  await test('o foco vai para o painel ao chegar', async () => {
-    await page.waitForFunction(() => document.activeElement?.classList.contains('panel'), null, { timeout: 15000 });
-  });
-  await test('trocar de aba troca a tela', async () => {
-    await page.locator('.panel .tabs button', { hasText: 'Aulas de catequese' }).click();
-    await page.waitForSelector('[data-screen="aulas"]');
-  });
-  await test('confirmar presença soma na contagem', async () => {
-    await page.locator('.panel .tabs button', { hasText: 'Calendário' }).first().click();
-    await page.locator('.rsvp button', { hasText: 'Provável' }).first().click();
-    await page.waitForFunction(() => document.querySelector('.count')?.textContent.includes('Provável 19'));
-  });
-  await test('trocar a resposta não conta duas vezes', async () => {
-    await page.locator('.rsvp button', { hasText: 'Improvável' }).first().click();
-    await page.waitForFunction(() => document.querySelector('.count')?.textContent.includes('Provável 18 · Improvável 6'));
-  });
-  await test('tecla 5 leva à mesa do ágape', async () => {
-    await page.locator('.panel').focus();
-    await page.keyboard.press('5');
-    await page.waitForFunction(() => window.__missao.phase === 'area' && window.__missao.dest === 'mesa', null, { timeout: 90000 });
-  });
-  await test('a mesa reúne Ágapes, Recursos e Finanças', async () => {
-    const t = await page.locator('.panel .seg button').allTextContents();
-    ok(t.join('|') === 'Ágapes|Recursos|Finanças', t.join('|'));
-  });
-  await test('bênção concedida avança a demanda', async () => {
-    await page.locator('.panel .seg button', { hasText: 'Recursos' }).click();
-    await page.locator('button', { hasText: 'Bênção concedida' }).click();
-    await page.waitForSelector('button:has-text("Registrar pagamento")');
-  });
-  await test('pagamento vira tarefa de lançar na planilha', async () => {
-    await page.locator('button', { hasText: 'Registrar pagamento' }).click();
-    await page.locator('.dock button', { hasText: 'Início' }).click();
-    await page.waitForFunction(() => window.__missao.phase === 'area' && window.__missao.dest === 'base', null, { timeout: 90000 });
-    await page.waitForFunction(() => document.querySelector('.panel')?.textContent.includes('Lançar na planilha de fluxo de caixa'));
-  });
-  await test('nenhum canto arredondado dentro do painel', async () => {
-    const r = await rounded(page);
-    ok(r.length === 0, `arredondados: ${r.join(', ')}`);
-  });
-  await test('seletor de perfil lista os sete perfis', async () => {
-    await page.click('.role-btn');
-    ok((await page.locator('.role-pop [role="menuitemradio"]').count()) === 7, 'faltam perfis');
-  });
-  await test('Esc fecha o seletor sem sair da área', async () => {
-    await page.keyboard.press('Escape');
-    await page.waitForSelector('.role-pop', { state: 'detached' });
-    ok((await page.evaluate(() => window.__missao.phase)) === 'area', 'saiu da área');
-  });
-  await test('como Catecúmeno, Pessoas some de Início', async () => {
-    await page.click('.role-btn');
-    await page.locator('.role-pop button', { has: page.locator('b', { hasText: /^Catecúmeno$/ }) }).click();
-    await page.waitForFunction(() => ![...document.querySelectorAll('.panel .seg button')].some((b) => b.textContent.includes('Pessoas')));
-  });
-  await test('Esc volta à pintura e limpa o endereço', async () => {
-    await page.locator('.panel').focus();
-    await page.keyboard.press('Escape');
-    await phase(page, 'hero');
-    ok((await page.evaluate(() => location.hash)) === '', 'hash ficou');
-  });
-  await test('área fechada para o perfil ganha cadeado no botão', async () => {
-    ok((await page.locator('[data-area="coro"] .hot-lock').count()) === 1, 'sem cadeado');
-    ok((await page.locator('[data-area="catequese"] .hot-lock').count()) === 0, 'cadeado indevido');
-  });
-  await test('botão com cadeado mantém o tamanho dos outros e não cobre vizinhos', async () => {
-    await page.waitForTimeout(1500);
-    const bs = [];
-    for (const el of await page.locator('.hot-btn').all()) bs.push(await el.boundingBox());
-    ok(Math.abs(bs[3].height - bs[1].height) < 4, `altura do botão fechado: ${bs[3].height} (os outros: ${bs[1].height})`);
-    ok(bs[3].width < 320, `largura do botão fechado: ${bs[3].width}`);
-    for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) {
-      const a = bs[i];
-      const b = bs[j];
-      ok(a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1 || a.y + a.height <= b.y + 1 || b.y + b.height <= a.y + 1, `${i + 1} e ${j + 1} se sobrepõem`);
-    }
-  });
-  await test('o cadeado fica na mesma linha do nome da área', async () => {
-    const lock = await page.locator('[data-area="coro"] .hot-lock').boundingBox();
-    const txt = await page.locator('[data-area="coro"] .hot-txt').boundingBox();
-    ok(lock.x >= txt.x + txt.width - 1, 'cadeado não está à direita do texto');
-    ok(lock.y >= txt.y - 4 && lock.y + lock.height <= txt.y + txt.height + 4, 'cadeado fora da linha');
-  });
-  await test('entrar na área fechada explica o bloqueio', async () => {
-    await page.click('[data-area="coro"]');
-    await phase(page, 'area');
-    await page.waitForSelector('[data-locked="true"]');
-  });
-  await test('como Catecúmeno, "Estou presente" registra a presença', async () => {
-    await page.locator('.dock button', { hasText: 'Catequese' }).click();
-    await page.waitForFunction(() => window.__missao.phase === 'area' && window.__missao.dest === 'catequese', null, { timeout: 90000 });
-    await page.locator('.panel .tabs button', { hasText: 'Presença' }).click();
-    await page.locator('button', { hasText: 'Estou presente' }).click();
-    await page.waitForSelector('.ok.big');
-  });
-  await test('sem erros no console durante toda a navegação', async () => {
-    ok(errs.length === 0, errs.slice(0, 2).join(' | '));
-  });
-  await test('perfil e presença continuam depois de recarregar (link direto)', async () => {
-    await page.goto(`${BASE}/?rapido=1#catequese`);
-    await page.reload();
-    await page.waitForFunction(() => window.__missao?.phase === 'area' && window.__missao.dest === 'catequese', null, { timeout: 120000 });
-    ok((await page.textContent('.role-btn b')) === 'Catecúmeno', 'perfil perdido');
-    await page.locator('.panel .tabs button', { hasText: 'Presença' }).click();
-    await page.waitForSelector('.ok.big');
-  });
-  await test('nada no site cita ferramentas de IA; autor é Mateus Quintanilha', async () => {
-    const html = await page.content();
-    const termos = new RegExp(['edualc', 'ciporhtna'].map((w) => [...w].reverse().join('')).join('|'), 'i');
-    ok(!termos.test(html), 'menção encontrada');
-    ok((await page.getAttribute('meta[name="author"]', 'content')) === 'Mateus Quintanilha', 'autor errado');
-  });
-  await ctx.close();
+  await t('agenda: fora do horário não há botão de entrar', async () => { ok((await p.locator('a:has-text("Entrar na reunião")').count()) === 0); });
+  await p.context().close();
 }
-
-// janela larga e baixa / outra proporção
-console.log('\nDesktop · outras janelas');
-for (const [w, h] of [[1920, 1080], [1024, 640]]) {
-  const ctx = await browser.newContext({ viewport: { width: w, height: h } });
-  const page = await ctx.newPage();
-  await page.goto(`${BASE}/?rapido=1`);
-  await test(`${w}×${h}: chega à pintura com os cinco botões dentro da tela`, async () => {
-    await phase(page, 'hero');
-    await page.waitForTimeout(1500);
-    for (const el of await page.locator('.hot-btn').all()) {
-      const b = await el.boundingBox();
-      ok(b.x >= 0 && b.x + b.width <= w && b.y >= 0 && b.y + b.height <= h, `fora da tela ${JSON.stringify(b)}`);
-    }
-  });
-  await test(`${w}×${h}: botões sem sobreposição`, async () => {
-    const bs = [];
-    for (const el of await page.locator('.hot-btn').all()) bs.push(await el.boundingBox());
-    for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) {
-      const a = bs[i];
-      const b = bs[j];
-      ok(a.x + a.width <= b.x + 1 || b.x + b.width <= a.x + 1 || a.y + a.height <= b.y + 1 || b.y + b.height <= a.y + 1, `${i + 1} e ${j + 1} se sobrepõem`);
-    }
-  });
-  await ctx.close();
-}
-
-// ================= CELULAR =================
-console.log('\nCelular · versão simples (390×844)');
 {
-  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, deviceScaleFactor: 2 });
-  const page = await ctx.newPage();
-  const errs = errorsOf(page);
-  await page.goto(`${BASE}/`);
-  await test('entra no modo simples, sem cena 3D', async () => {
-    await page.waitForSelector('.app[data-mode="simple"]', { timeout: 30000 });
-    ok((await page.locator('canvas').count()) === 0, 'há canvas');
+  const p = await open({ width: 390, height: 844 }, '?agora=2026-12-19T13:45');
+  await ir(p, 'catequese/agenda');
+  await t('reunião: 15 min antes aparece “Entrar na reunião” só no encontro certo', async () => {
+    const a = p.locator('a:has-text("Entrar na reunião")');
+    ok((await a.count()) === 1, 'um botão');
+    ok((await a.getAttribute('href')).includes('20261219-Sab'), 'encontro certo');
   });
-  await test('a pintura carrega', async () => {
-    await page.waitForFunction(() => document.querySelector('.s-paint img')?.naturalWidth > 0);
+  await t('presença: catequista abre, catecúmeno marca uma vez', async () => {
+    await como(p, 'catec');
+    ok((await btn(p, 'Marcar presença').count()) === 0, 'fechada antes do link');
+    await como(p, 'dionisio');
+    ok((await btn(p, 'Gerar link de presença').count()) === 0, 'só o catequista do dia');
+    await como(p, 'gabriel');
+    await btn(p, 'Gerar link de presença').click();
+    await como(p, 'catec');
+    await btn(p, 'Marcar presença').click();
+    ok((await txt(p)).includes('Presença registrada às 13h45'), 'registro');
+    ok((await btn(p, 'Marcar presença').count()) === 0, 'não marca de novo');
   });
-  await test('cinco marcadores sobre os santos, com área de toque de 44 px', async () => {
-    await page.waitForTimeout(1600); // fim da animação de entrada
-    const dots = await page.locator('.s-dot').all();
-    ok(dots.length === 5, 'contagem errada');
-    for (const d of dots) {
-      const b = await d.boundingBox();
-      ok(b.width >= 44 && b.height >= 44, `alvo pequeno: ${b.width}×${b.height}`);
-    }
-  });
-  await test('marcadores dentro do quadro e sem sobreposição', async () => {
-    const st = await page.locator('.s-stage').boundingBox();
-    const bs = [];
-    for (const d of await page.locator('.s-dot span').all()) bs.push(await d.boundingBox());
-    for (const b of bs) ok(b.x >= st.x && b.x + b.width <= st.x + st.width && b.y >= st.y, 'fora do quadro');
-    for (let i = 0; i < 5; i++) for (let j = i + 1; j < 5; j++) ok(bs[i].x + bs[i].width <= bs[j].x || bs[j].x + bs[j].width <= bs[i].x || bs[i].y + bs[i].height <= bs[j].y || bs[j].y + bs[j].height <= bs[i].y, 'sobreposição');
-  });
-  await test('cinco cartões de área, sem "O projeto"', async () => {
-    ok((await page.locator('.s-card').count()) === 5, 'contagem errada');
-    ok((await page.getByText('O projeto').count()) === 0, 'projeto ainda aparece');
-  });
-  await test('sem rolagem horizontal', async () => {
-    ok((await overflowX(page)) <= 0, 'há sobra horizontal');
-  });
-  await test('nenhum canto arredondado', async () => {
-    const r = await rounded(page);
-    ok(r.length === 0, r.join(', '));
-  });
-  await test('tocar num santo abre a área em tela cheia', async () => {
-    await page.locator('.s-dot[data-area="cronograma"]').tap();
-    await page.waitForSelector('.sheet h2');
-    ok((await page.textContent('.sheet h2')) === 'Cronograma', 'título errado');
-  });
-  await test('a folha trava a rolagem do fundo e marca o endereço', async () => {
-    ok(await page.evaluate(() => document.documentElement.classList.contains('sheet-open')), 'fundo rola');
-    ok((await page.evaluate(() => location.hash)) === '#cronograma', 'hash errado');
-  });
-  await test('abas rolam e trocam a tela', async () => {
-    await page.locator('.sheet .tabs button', { hasText: 'Calendário litúrgico' }).tap();
-    await page.waitForFunction(() => document.querySelector('.sheet .screen-desc')?.textContent.includes('juliano revisado'));
-  });
-  await test('conteúdo da folha não estoura a largura', async () => {
-    ok(await page.evaluate(() => document.querySelector('.sheet-body').scrollWidth <= document.querySelector('.sheet-body').clientWidth + 1), 'estourou');
-  });
-  await test('voltar fecha a folha e libera a rolagem', async () => {
-    await page.locator('.sheet .back').tap();
-    await page.waitForSelector('.sheet', { state: 'detached' });
-    ok(!(await page.evaluate(() => document.documentElement.classList.contains('sheet-open'))), 'rolagem presa');
-  });
-  await test('cartão abre a mesma área que o marcador', async () => {
-    await page.locator('.s-card[data-area="coro"]').tap();
-    await page.waitForSelector('.sheet h2');
-    ok((await page.textContent('.sheet h2')) === 'Coro', 'título errado');
-  });
-  await test('modo leitura: avança o canto e aumenta a fonte', async () => {
-    await page.locator('.sheet .tabs button', { hasText: 'Modo leitura' }).tap();
-    const before = await page.textContent('.reader-t b');
-    await page.locator('[aria-label="Próximo canto"]').tap();
-    ok((await page.textContent('.reader-t b')) !== before, 'não avançou');
-    await page.locator('[aria-label="Aumentar fonte"]').tap();
-    ok((await page.textContent('.reader .btn-row .meta')).includes('28'), 'fonte não mudou');
-  });
-  await test('seletor de perfil cabe na tela', async () => {
-    await page.locator('.sheet .back').tap();
-    await page.waitForSelector('.sheet', { state: 'detached' });
-    await page.locator('.role-btn').tap();
-    const b = await page.locator('.role-pop').boundingBox();
-    ok(b.x >= 0 && b.x + b.width <= 390, 'menu fora da tela');
-  });
-  await test('como Membro, Finanças não aparece na mesa', async () => {
-    await page.locator('.role-pop button', { has: page.locator('b', { hasText: /^Membro$/ }) }).tap();
-    await page.locator('.s-card[data-area="mesa"]').tap();
-    await page.waitForSelector('.sheet .seg');
-    ok((await page.locator('.sheet .seg button').allTextContents()).join('|') === 'Ágapes|Recursos', 'módulos errados');
-  });
-  await test('cartão de área fechada mantém o formato dos outros', async () => {
-    await page.locator('.sheet .back').tap();
-    await page.waitForSelector('.sheet', { state: 'detached' });
-    await page.locator('.role-btn').tap();
-    await page.locator('.role-pop button', { has: page.locator('b', { hasText: /^Catecúmeno$/ }) }).tap();
-    await page.waitForSelector('.s-card.locked');
-    const a = await page.locator('.s-card.locked').first().boundingBox();
-    const b = await page.locator('.s-card:not(.locked)').first().boundingBox();
-    ok(Math.abs(a.height - b.height) < 6, `altura ${a.height} contra ${b.height}`);
-    await page.locator('.role-btn').tap();
-    await page.locator('.role-pop button', { has: page.locator('b', { hasText: /^Membro$/ }) }).tap();
-    await page.locator('.s-card[data-area="mesa"]').tap();
-    await page.waitForSelector('.sheet .seg');
-  });
-  await test('Membro assume um item do ágape', async () => {
-    await page.locator('.sheet .tabs button', { hasText: 'Itens e responsáveis' }).tap();
-    await page.locator('button', { hasText: 'Assumir' }).first().tap();
-    await page.waitForFunction(() => document.querySelector('.sheet').textContent.includes('responsável: você'));
-  });
-  await test('sem erros no console', async () => {
-    ok(errs.length === 0, errs.slice(0, 2).join(' | '));
-  });
-  await ctx.close();
+  await p.context().close();
 }
 
-console.log('\nCelular · outros tamanhos');
-for (const [w, h] of [[360, 640], [768, 1024]]) {
-  const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: true });
-  const page = await ctx.newPage();
-  await page.goto(`${BASE}/#base`);
-  await test(`${w}×${h}: link direto abre a área, sem sobra horizontal`, async () => {
-    await page.waitForSelector('.sheet h2');
-    ok((await page.textContent('.sheet h2')) === 'Início', 'título errado');
-    ok((await overflowX(page)) <= 0, 'sobra horizontal');
+/* ── Gravações e materiais: só no app ── */
+{
+  const p = await open({ width: 390, height: 844 });
+  await como(p, 'catec');
+  await t('histórico: aula sem presença fica trancada', async () => {
+    await ir(p, 'catequese/historico/t07');
+    ok((await txt(p)).includes('Material indisponível')); ok((await p.locator('.player, .slide, .resumo').count()) === 0);
   });
-  await ctx.close();
+  await ir(p, 'catequese/historico/t05');
+  await t('gravação: toca dentro do app, por blob, sem opção de baixar', async () => {
+    await p.click('.poster');
+    await p.waitForSelector('.player video');
+    const v = await p.$eval('.player video', (e) => ({ src: e.src, cl: e.getAttribute('controlslist'), pip: e.disablePictureInPicture }));
+    ok(v.src.startsWith('blob:'), 'src direto exposto'); ok(v.cl.includes('nodownload'), 'controlsList'); ok(v.pip, 'pip');
+    await p.waitForFunction(() => document.querySelector('.player video').readyState >= 2);
+  });
+  await t('gravação: menu de contexto bloqueado', async () => {
+    ok(await p.$eval('.player video', (e) => { const ev = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); e.dispatchEvent(ev); return ev.defaultPrevented; }));
+  });
+  await t('gravação, slides e resumo: nenhum link de baixar ou compartilhar no material', async () => {
+    for (const aba of ['Gravação', 'Slides', 'Resumo']) {
+      await p.click(`.content > .seg button:has-text("${aba}")`);
+      const n = await p.evaluate(() => { const fontes = document.querySelector('.sec'); return [...document.querySelectorAll('.content a[download], .content a[href$=".mp4"]')].filter((a) => !(fontes.compareDocumentPosition(a) & Node.DOCUMENT_POSITION_FOLLOWING)).length; });
+      ok(n === 0, aba);
+    }
+  });
+  await t('slides: leitura protegida e navegação', async () => {
+    await p.click('.content > .seg button:has-text("Slides")');
+    ok((await p.$eval('.prot', (e) => getComputedStyle(e).userSelect)) === 'none', 'seleção');
+    ok(await p.$eval('.slide', (e) => { const ev = new Event('copy', { bubbles: true, cancelable: true }); e.dispatchEvent(ev); return ev.defaultPrevented; }), 'copiar');
+    ok((await p.innerText('.slide-n')).startsWith('1 /'));
+    await btn(p, 'Próximo ›').click();
+    ok((await p.innerText('.slide-n')).startsWith('2 /'));
+    ok((await p.innerText('.prot-mark')).includes('Lucas'), 'marca com o nome');
+  });
+  await t('resumo: leitura protegida', async () => {
+    await p.click('.content > .seg button:has-text("Resumo")');
+    ok((await p.innerText('.resumo')).includes('Encarnação'));
+    ok(await p.$eval('.resumo', (e) => { const ev = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); e.dispatchEvent(ev); return ev.defaultPrevented; }));
+  });
+  await t('impressão não mostra o material', async () => {
+    await p.emulateMedia({ media: 'print' });
+    ok((await p.$eval('body', (e) => getComputedStyle(e).display)) === 'none');
+    await p.emulateMedia({ media: 'screen' });
+  });
+  await t('fontes: abrir, baixar e compartilhar', async () => {
+    await ir(p, 'catequese/biblioteca');
+    const c = p.locator('[data-fonte="f1"]');
+    ok((await c.locator('a:has-text("Abrir")').count()) === 1 && (await c.locator('a[download]').count()) === 1, 'ações');
+    const r = await p.request.get(new URL(await c.locator('a[download]').getAttribute('href'), BASE).href);
+    ok(r.status() === 200 && r.headers()['content-type'].includes('pdf'), 'arquivo');
+    await c.getByRole('button', { name: 'Compartilhar' }).click();
+    ok((await p.getAttribute('.sheet a:has-text("WhatsApp")', 'href')).includes('oracoes-diarias.pdf'), 'compartilhar');
+    await p.click('.sheet-h .btn');
+    ok((await p.locator('[data-fonte="f3"] a[download]').count()) === 0, 'link não tem baixar');
+    ok((await btn(p, '+ Nova fonte').count()) === 0, 'catecúmeno não publica');
+  });
+  await t('fontes: catequista publica um link', async () => {
+    await como(p, 'dionisio');
+    await btn(p, '+ Nova fonte').click();
+    await p.fill('.form input >> nth=0', 'Livro de teste'); await p.fill('.form input >> nth=1', 'https://exemplo.org/livro.pdf');
+    await btn(p, 'Publicar').click();
+    ok((await txt(p)).includes('Livro de teste'));
+  });
+  await p.context().close();
+}
+
+/* ── Dúvidas: fluxo completo entre quatro pessoas ── */
+{
+  const p = await open({ width: 1280, height: 800 });
+  const Q = 'Por que acendemos velas?';
+  await como(p, 'membro'); await ir(p, 'catequese/duvidas');
+  await t('dúvida: a pessoa pergunta e ela vai aos catequistas', async () => {
+    await btn(p, '+ Fazer uma pergunta').click();
+    await p.fill('.form textarea', Q); await btn(p, 'Enviar aos catequistas').click();
+    await p.click(`.card:has-text("${Q}")`);
+    ok((await txt(p)).includes('Com os catequistas'));
+  });
+  const url = await p.evaluate(() => location.hash.slice(2));
+  await t('dúvida: Gabriel escreve, anexa fonte e indica catequese', async () => {
+    await como(p, 'gabriel');
+    ok((await p.innerText('.side')).includes('Tarefas'), 'menu');
+    await p.fill('.editor textarea', 'A vela é sinal da nossa oração.');
+    await btn(p, 'Fontes e materiais').click(); await p.click('.picker .fc:has-text("Orações diárias")');
+    await btn(p, /Indicar catequese/).click(); await p.click('.picker .fc:has-text("O Símbolo da Fé")');
+    await btn(p, 'Enviar para Dionísio validar').click();
+    ok((await txt(p)).includes('Aguardando Dionísio validar'));
+    ok((await btn(p, 'Aprovar e enviar').count()) === 0, 'autor não aprova');
+  });
+  await t('dúvida: quem perguntou não vê o rascunho', async () => {
+    await como(p, 'membro');
+    const x = await txt(p);
+    ok(!x.includes('sinal da nossa oração') && !x.includes('Entre os catequistas') && x.includes('Com os catequistas'));
+  });
+  await t('dúvida: Dionísio altera o texto e acrescenta material', async () => {
+    await como(p, 'dionisio');
+    await btn(p, 'Fazer alterações').click();
+    ok((await p.inputValue('.editor textarea')) === 'A vela é sinal da nossa oração.', 'parte do texto original');
+    await p.fill('.editor textarea', 'A vela é sinal da nossa oração e da luz de Cristo.');
+    await btn(p, /Fontes e materiais/).click(); await p.click('.picker .fc:has-text("Resumo · O Símbolo da Fé")');
+    await p.fill('.editor input', 'Acrescentei a luz de Cristo.');
+    await btn(p, 'Propor alterações').click();
+    ok((await txt(p)).includes('Aguardando Gabriel aceitar'));
+  });
+  await t('dúvida: os dois conversam antes do envio', async () => {
+    await p.fill('.chat input', 'Pode ser assim?'); await btn(p, 'Enviar').click();
+    await como(p, 'gabriel');
+    const x = (await txt(p)).toLowerCase();
+    ok(x.includes('dionísio: pode ser assim?') && x.includes('acrescentei a luz de cristo.') && x.includes('versão alterada por dionísio'), x.slice(0, 300));
+  });
+  await t('dúvida: Gabriel aceita e a resposta é enviada', async () => {
+    await btn(p, 'Aceitar e enviar').click();
+    await como(p, 'membro');
+    const x = await txt(p);
+    ok(x.includes('luz de Cristo') && x.toUpperCase().includes('GABRIEL · VALIDADA POR DIONÍSIO') && x.includes('Catequese: O Símbolo da Fé') && x.includes('Orações diárias') && x.includes('Respondida'), x.slice(0, 200));
+    ok(!x.includes('Pode ser assim?'), 'conversa interna vazou');
+  });
+  await t('dúvida: material anexado abre no app; fonte abre como link', async () => {
+    ok((await p.locator('.msg.r a.anx[href$="oracoes-diarias.pdf"]').count()) === 1, 'fonte');
+    await p.click('.msg.r button.anx:has-text("Resumo")');
+    ok((await p.evaluate(() => location.hash)) === '#/catequese/historico/t02');
+    await ir(p, url);
+  });
+  await t('dúvida: pedido de publicação vai para quem perguntou', async () => {
+    await como(p, 'dionisio');
+    await p.selectOption('.form select', 'Liturgia'); await btn(p, 'Pedir para tornar pública').click();
+    await como(p, 'catec'); await ir(p, 'catequese/duvidas'); await p.click('.seg button:has-text("Respostas públicas")');
+    ok(!(await txt(p)).includes(Q), 'pública antes da permissão');
+  });
+  await t('dúvida: com a permissão, fica pública na hora e sem o nome', async () => {
+    await como(p, 'membro'); await ir(p, url);
+    await btn(p, 'Permitir').click();
+    await como(p, 'catec'); await ir(p, 'catequese/duvidas'); await p.click('.seg button:has-text("Respostas públicas")');
+    await p.click('.fchips .fc:has-text("Liturgia")');
+    await p.click(`.card:has-text("${Q}")`);
+    const x = await txt(p);
+    ok(x.includes('luz de Cristo') && !x.includes('Ana'), 'conteúdo público: ' + x.slice(0, 300));
+  });
+  await t('dúvida: recusar alterações mantém a versão do autor', async () => {
+    await como(p, 'gabriel'); await ir(p, 'catequese/duvidas/d2');
+    ok((await txt(p)).includes('Aguardando Dionísio'));
+    await como(p, 'dionisio'); await btn(p, 'Fazer alterações').click();
+    await p.fill('.editor textarea', 'Outra versão.'); await btn(p, 'Propor alterações').click();
+    await como(p, 'gabriel'); await btn(p, 'Não aceitar').click();
+    await como(p, 'dionisio'); await btn(p, 'Aprovar e enviar').click();
+    await como(p, 'membro');
+    const x = await txt(p);
+    ok(x.includes('exame sincero') && !x.includes('Outra versão.'));
+  });
+  await t('fluxo de dúvidas sem erros de console', async () => ok(p.errs.length === 0, p.errs[0]));
+  await p.context().close();
+}
+
+/* ── Recursos: depois da bênção ── */
+{
+  const p = await open({ width: 390, height: 844 });
+  await como(p, 'coro');
+  await t('recursos: tarefa “Enviar os dados de pagamento” para quem pediu', async () => {
+    await ir(p, 'tarefas'); ok((await txt(p)).includes('Enviar os dados de pagamento'));
+    await p.click('.card:has-text("Enviar os dados de pagamento")');
+    ok((await p.evaluate(() => location.hash)) === '#/recursos/demandas/dm1');
+  });
+  await t('recursos: quem pediu envia a chave Pix', async () => {
+    await p.fill('.hero input', 'marcenaria@pix.example'); await btn(p, 'Enviar para Gabriel').click();
+    ok((await txt(p)).includes('Gabriel vai fazer o pagamento') && (await p.locator('[data-pagamento]').count()) === 1);
+  });
+  await t('recursos: padre, Dionísio e outros não veem os dados de pagamento', async () => {
+    for (const r of ['padre', 'dionisio']) { await como(p, r); ok((await p.locator('[data-pagamento]').count()) === 0 && !(await txt(p)).includes('marcenaria@pix'), r); ok((await btn(p, 'Registrar pagamento').count()) === 0, r + ' paga'); }
+    await como(p, 'membro'); ok((await txt(p)).includes('Demanda não encontrada'), 'membro vê demanda alheia');
+  });
+  await t('recursos: Gabriel paga e nasce a tarefa da planilha', async () => {
+    await como(p, 'gabriel');
+    ok((await txt(p)).includes('marcenaria@pix.example'), 'Gabriel vê os dados');
+    await btn(p, 'Registrar pagamento').click();
+    await ir(p, 'tarefas');
+    ok((await txt(p)).includes('Lançar na planilha de fluxo de caixa') && (await txt(p)).includes('Registrar o recebimento'));
+  });
+  await t('recursos: quem pediu envia a nota e não registra recebimento', async () => {
+    await como(p, 'coro'); ok((await txt(p)).includes('Enviar a nota'));
+    await ir(p, 'recursos/demandas/dm1');
+    ok((await btn(p, 'Recebido na missão').count()) === 0, 'botão de recebimento');
+    await p.fill('.hero input', 'NF 4471'); await btn(p, 'Enviar a nota').click();
+    ok((await txt(p)).includes('Nota enviada. Gabriel registra'));
+    ok((await p.locator('.steps li.now').innerText()).includes('Nota e entrega'));
+  });
+  await t('recursos: só Gabriel registra “Recebido na missão”', async () => {
+    await como(p, 'padre'); ok((await btn(p, 'Recebido na missão').count()) === 0);
+    await como(p, 'gabriel'); ok((await txt(p)).includes('Nota: NF 4471'));
+    await btn(p, 'Recebido na missão').click();
+    ok((await p.locator('.steps li.done').count()) === 5 && (await txt(p)).includes('Recebida na missão'));
+  });
+  await t('recursos: etapas na ordem pedida', async () => {
+    const li = await p.$$eval('.steps li', (x) => x.map((e) => e.innerText.trim()));
+    ok(li.join('|') === 'Bênção do padre|Dados de pagamento|Paga|Nota e entrega|Recebida na missão', li.join('|'));
+  });
+  await t('recursos: nova demanda, análise e orçamento', async () => {
+    await como(p, 'catec'); await ir(p, 'recursos/demandas');
+    await btn(p, '+ Nova demanda').click(); await p.fill('.form input', 'Toalha do batismo'); await btn(p, 'Enviar para análise').click();
+    await como(p, 'gabriel'); await p.click('.card:has-text("Toalha do batismo")'); await btn(p, 'Aprovar para orçamento').click();
+    await como(p, 'orc'); await ir(p, 'tarefas'); await p.click('.card:has-text("Aceitar ou recusar o orçamento")'); await btn(p, 'Aceitar').click();
+    await btn(p, '+ Adicionar orçamento').click(); await p.fill('.form input >> nth=0', 'Loja A'); await p.fill('.form input >> nth=1', 'R$ 90,00'); await btn(p, 'Salvar orçamento').click();
+    await btn(p, 'Concluir e enviar para avaliação').click();
+    await como(p, 'gabriel'); await btn(p, 'Aprovar').click();
+    await ir(p, 'tarefas'); ok((await txt(p)).includes('Registrar a bênção do padre'));
+  });
+  await t('fluxo de recursos sem erros de console', async () => ok(p.errs.length === 0, p.errs[0]));
+  await p.context().close();
+}
+
+/* ── Demais módulos e aparelho ── */
+{
+  const p = await open({ width: 390, height: 844 });
+  await t('acesso: membro não vê Pessoas nem Finanças', async () => {
+    await como(p, 'membro'); await p.click('.bnav button:has-text("Mais")');
+    const x = await p.innerText('.more'); ok(!x.includes('Pessoas') && !x.includes('Finanças') && x.includes('Coro'));
+    await p.click('.sheet-h .btn');
+    await ir(p, 'financas'); ok((await p.getAttribute('.shell', 'data-mod')) === 'inicio', 'rota protegida');
+  });
+  await t('cronograma: confirmar e desmarcar presença', async () => {
+    await ir(p, 'cronograma/eventos');
+    const b = p.locator('.rsvp >> nth=0').getByRole('button', { name: 'Eu vou' });
+    await b.click(); ok((await b.getAttribute('aria-pressed')) === 'true');
+    await p.reload(); await p.waitForSelector('.rsvp');
+    ok((await p.locator('.rsvp >> nth=0').getByRole('button', { name: 'Eu vou' }).getAttribute('aria-pressed')) === 'true', 'não persistiu');
+  });
+  await t('ágape: assumir e desistir de um item', async () => {
+    await ir(p, 'agapes'); await p.locator('.item:has-text("Frutas")').getByRole('button', { name: 'Eu levo' }).click();
+    ok((await p.innerText('.item:has-text("Frutas")')).includes('Responsável: você'));
+    await p.locator('.item:has-text("Frutas")').getByRole('button', { name: 'Desistir' }).click();
+    ok((await p.innerText('.item:has-text("Frutas")')).includes('Sem responsável'));
+  });
+  await t('coro: repertório abre no modo leitura e a fonte aumenta', async () => {
+    await ir(p, 'coro'); await p.click('.card:has-text("Trisagion")');
+    ok((await p.innerText('.reader-text')).includes('Santo Deus'));
+    const a = await p.$eval('.reader-text', (e) => parseFloat(e.style.fontSize)); await p.click('[aria-label="Aumentar fonte"]');
+    ok((await p.$eval('.reader-text', (e) => parseFloat(e.style.fontSize))) === a + 2);
+  });
+  await t('pessoas: cadastro aprovado vira catecúmeno e dúvida', async () => {
+    await como(p, 'gabriel'); await ir(p, 'pessoas/cadastro'); await btn(p, 'Aprovar').click();
+    await ir(p, 'catequese/catecumenos'); ok((await txt(p)).includes('Rafael Souza'));
+    await ir(p, 'catequese/duvidas'); ok((await txt(p)).includes('Preciso deixar minha igreja atual'));
+  });
+  await t('tema claro aplica e persiste', async () => {
+    await p.click('.me-btn'); await p.click('.sheet .seg button:has-text("Claro")'); await p.click('.sheet-h .btn');
+    ok((await p.getAttribute('html', 'data-tema')) === 'claro'); await p.reload(); await p.waitForSelector('.shell');
+    await p.waitForFunction(() => document.documentElement.dataset.tema === 'claro');
+  });
+  await t('contraste do texto principal nos dois temas', async () => {
+    const lum = (c) => { const [r, g, b] = c.match(/\d+/g).slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const cr = async (sel) => { const [f, b] = await p.$eval(sel, (e) => [getComputedStyle(e).color, getComputedStyle(document.body).backgroundColor]); const [x, y] = [lum(f), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+    await ir(p, 'catequese/agenda');
+    for (const s of ['.tema h3', '.hint', '.lbl', '.muted']) ok((await cr(s)) >= 4.5, `claro ${s} ${(await cr(s)).toFixed(2)}`);
+    await p.click('.me-btn'); await p.click('.sheet .seg button:has-text("Escuro")'); await p.click('.sheet-h .btn');
+    for (const s of ['.tema h3', '.hint', '.lbl']) ok((await cr(s)) >= 4.5, `escuro ${s} ${(await cr(s)).toFixed(2)}`);
+  });
+  await t('botão voltar do aparelho volta de tela', async () => {
+    await ir(p, 'catequese/historico'); await p.click('.card.aula >> nth=0'); await p.goBack();
+    ok((await p.evaluate(() => location.hash)) === '#/catequese/historico');
+  });
+  await t('reiniciar devolve os dados de exemplo', async () => {
+    await p.click('.me-btn'); await btn(p, 'Reiniciar os dados de exemplo').click(); await ir(p, 'pessoas/cadastro');
+    ok((await txt(p)).includes('Rafael Souza'));
+  });
+  await t('manifesto e ícones publicados', async () => {
+    const m = await (await p.request.get(BASE + 'manifest.webmanifest')).json();
+    ok(m.display === 'standalone' && m.icons.length === 2);
+    ok((await p.request.get(new URL(m.icons[0].src, BASE).href)).status() === 200);
+  });
+  await t('sem erros de console no percurso', async () => ok(p.errs.length === 0, p.errs[0]));
+  await p.context().close();
 }
 
 await browser.close();
-const failed = results.filter((r) => !r.ok);
-console.log(`\n${results.length - failed.length} de ${results.length} testes de navegador passaram.`);
-if (failed.length) {
-  failed.forEach((f) => console.log(`  ✗ ${f.n} ${f.name}: ${f.err}`));
-  process.exit(1);
-}
+console.log(`${pass} passaram, ${fails.length} falharam`);
+for (const f of fails) console.log(' ✗ ' + f);
+process.exit(fails.length ? 1 : 0);
