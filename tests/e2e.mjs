@@ -7,11 +7,12 @@ let pass = 0;
 const fails = [];
 const ok = (c, m) => { if (!c) throw new Error(m ?? 'falhou'); };
 let cur = null;
-async function t(name, fn) { try { await fn(); pass++; } catch (e) { let extra = ''; try { if (cur && process.env.DEBUG) extra = ' | tela: ' + (await cur.innerText('#content')).replace(/\s+/g, ' ').slice(0, 400); } catch { /* sem tela */ } fails.push(`${name}: ${String(e.message).split('\n')[0]}${extra}`); } }
+async function t(name, fn) { const t0 = Date.now(); if (process.env.DEBUG) console.log("…", name); try { await fn(); pass++; if (process.env.DEBUG) console.log("  ok", ((Date.now() - t0) / 1000).toFixed(1) + "s"); } catch (e) { let extra = ''; try { if (cur && process.env.DEBUG) extra = ' | tela: ' + (await cur.innerText('#content')).replace(/\s+/g, ' ').slice(0, 400); } catch { /* sem tela */ } fails.push(`${name}: ${String(e.message).split('\n')[0]}${extra}`); } }
 async function open(vp = { width: 390, height: 844 }) {
   const ctx = await browser.newContext({ viewport: vp });
   await ctx.route('https://meet.jit.si/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: 'reunião' }));
   const p = await ctx.newPage();
+  p.setDefaultTimeout(8000);
   p.errs = [];
   p.on('pageerror', (e) => p.errs.push(e.message));
   p.on('console', (m) => { if (m.type() === 'error') p.errs.push(m.text()); });
@@ -20,7 +21,9 @@ async function open(vp = { width: 390, height: 844 }) {
   cur = p;
   return p;
 }
-const como = (p, r) => p.click(`#roles button[data-r="${r}"]`);
+const perfil = (p) => p.evaluate(() => document.getElementById('who').click());
+const como = async (p, r) => { await perfil(p); await p.click(`#content button[data-r="${r}"]`); };
+const relogio = async (p, v) => { await perfil(p); await p.selectOption('#clk', v); };
 const mod = async (p, m) => { const b = p.locator(`.bottom button[data-mod="${m}"]`); if (await b.count()) await b.click(); else { await p.click('.bottom button[data-more]'); await p.click(`.sheet-in button[data-mod="${m}"]`); } };
 const aba = (p, n) => p.click(`#tabs button:has-text("${n}")`);
 const txt = (p) => p.innerText('#content');
@@ -31,10 +34,18 @@ for (const vp of [{ width: 390, height: 844 }, { width: 360, height: 640 }, { wi
   const p = await open(vp);
   const tag = vp.width + 'px';
   await t(`${tag} carrega sem erros`, async () => { await p.waitForTimeout(300); ok(p.errs.length === 0, p.errs[0]); });
-  await t(`${tag} aparelho em tela cheia no celular e em moldura no computador`, async () => {
-    const full = await p.evaluate(() => document.getElementById('device').classList.contains('full'));
-    ok(full === vp.width < 700);
-    if (vp.width < 700) { const w = await p.evaluate(() => document.getElementById('device').getBoundingClientRect().width); ok(Math.abs(w - vp.width) < 2, 'largura ' + w); }
+  await t(`${tag} site sem moldura de aparelho e sem barra do protótipo`, async () => {
+    const r = await p.evaluate(() => ({ w: document.getElementById('device').getBoundingClientRect().width, h: document.getElementById('device').getBoundingClientRect().height, roles: !!document.getElementById('roles'), b: getComputedStyle(document.getElementById('device')).borderTopWidth }));
+    ok(Math.abs(r.w - vp.width) < 2 && Math.abs(r.h - vp.height) < 2 && !r.roles && r.b === '0px', JSON.stringify(r));
+  });
+  await t(`${tag} navegação certa para a largura`, async () => {
+    const side = await p.isVisible('.side-brand');
+    ok(side === vp.width >= 960, 'menu lateral');
+    ok((await p.locator('.bottom button[data-more]').count()) === (vp.width >= 960 ? 0 : 1), 'botão Mais');
+  });
+  await t(`${tag} trocar de perfil pelo perfil`, async () => {
+    await como(p, 'coro'); ok((await p.innerText('#who')).includes('Marta'));
+    await como(p, 'gabriel');
   });
   await t(`${tag} sem rolagem horizontal da página`, async () => { ok((await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0); });
   await t(`${tag} fontes do protótipo carregadas`, async () => { ok(await p.evaluate(async () => { const a = await document.fonts.load('16px "IBM Plex Sans"'); const b = await document.fonts.load('12px "IBM Plex Mono"'); return a.length > 0 && b.length > 0; })); });
@@ -93,21 +104,23 @@ for (const vp of [{ width: 390, height: 844 }, { width: 360, height: 640 }, { wi
   });
   await t('reunião: botão só 30 min antes, com o link do horário certo', async () => {
     ok((await p.locator('button[data-meet]').count()) === 0, 'fora do horário');
-    await p.selectOption('#clk', '2026-12-12T13:40'); await mod(p, 'catequese'); await aba(p, 'Próximas'); await p.click('#content .kc.k1[data-ev]');
+    await relogio(p, '2026-12-12T13:40'); await mod(p, 'catequese'); await aba(p, 'Próximas'); await p.click('#content .kc.k1[data-ev]');
     const m = await p.getAttribute('button.wide[data-meet]', 'data-meet');
     ok(m.includes('20261212-Sab14h'), m);
-    const [pop] = await Promise.all([p.waitForEvent('popup'), p.click('button.wide[data-meet]')]);
-    await pop.waitForLoadState(); ok(pop.url().startsWith('https://meet.jit.si/'), pop.url()); await pop.close();
+    await p.evaluate(() => { window.__abertos = []; window.open = (u) => { window.__abertos.push(u); return null; }; });
+    await p.click('button.wide[data-meet]');
+    const ab = await p.evaluate(() => window.__abertos);
+    ok(ab.length === 1 && ab[0] === m, JSON.stringify(ab));
   });
   await t('reunião: catecúmeno de domingo não vê o link de sábado', async () => {
     await como(p, 'catec'); await mod(p, 'catequese'); await aba(p, 'Próximas'); await p.click('#content .kc.k1[data-ev]');
     ok((await p.locator('button[data-meet]').count()) === 0);
     ok((await p.locator('[data-agenda] .lnk').count()) === 0, 'link exposto ao catecúmeno');
-    await p.selectOption('#clk', '2026-12-13T17:40'); await mod(p, 'catequese'); await aba(p, 'Próximas'); await p.click('#content .kc.k1[data-ev]');
+    await relogio(p, '2026-12-13T17:40'); await mod(p, 'catequese'); await aba(p, 'Próximas'); await p.click('#content .kc.k1[data-ev]');
     ok((await p.getAttribute('button.wide[data-meet]', 'data-meet')).includes('20261213-Dom18h'));
   });
   await t('presença: link aberto pelo catequista, marcada uma vez', async () => {
-    await p.selectOption('#clk', '2026-12-12T13:40');
+    await relogio(p, '2026-12-12T13:40');
     await como(p, 'gabriel'); await mod(p, 'catequese'); await aba(p, 'Próximas'); await p.click('#content .kc.k1[data-ev]');
     await btn(p, 'Gerar link').click();
     await como(p, 'membro'); await mod(p, 'catequese'); await aba(p, 'Próximas');

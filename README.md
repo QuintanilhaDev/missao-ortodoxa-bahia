@@ -4,7 +4,7 @@
 
 Acesso: https://quintanilhadev.github.io/missao-ortodoxa-bahia/
 
-O sistema segue o protótipo aprovado, tela por tela: os mesmos módulos, textos, exemplos e o visual bento escuro com a barra de navegação em vidro. No celular e no app Android ele ocupa a tela inteira; no computador aparece dentro da moldura de aparelho, com a barra "Ver como" para trocar de perfil.
+O site segue o layout do protótipo aprovado: os mesmos módulos, textos, exemplos e o visual bento escuro. No celular e no app Android, a navegação fica na barra de vidro embaixo; no computador, num menu lateral, com o conteúdo centralizado. Como ainda não há login, a troca de perfil para demonstração fica na página de perfil (toque no nome ou na inicial, no canto superior).
 
 ## O que foi acrescentado ao protótipo
 

@@ -317,14 +317,41 @@ a.att{display:inline-block;color:inherit}
 .sld .sn{position:absolute;top:12px;right:16px;font:500 .68rem var(--mono);color:var(--t2)}
 .rsm p{margin:0 0 10px;line-height:1.5;color:var(--t1)}
 .lnk{font:400 .72rem var(--mono);color:var(--t2);word-break:break-all}
+/* ── Site: sem moldura de aparelho. Celular com barra embaixo; computador com menu lateral ── */
+html,body{background:#0A0807}
+.stage.wrap{padding:0;max-width:none;display:block}
+.fit{width:100%!important;height:auto!important}
+.device,.device.tablet{width:100%!important;height:100vh;height:100dvh;border:0;border-radius:0;padding:0;transform:none!important}
+.screen,.device.tablet .screen{border:0;border-radius:0}
+.side-brand{display:none}
+@media (min-width:700px){
+  .device.dk .appbar{padding:28px max(24px,calc((100% - 880px)/2)) 8px}
+  .device.dk .tabs{padding:8px max(24px,calc((100% - 880px)/2))}
+  .device.dk .content{padding:8px max(24px,calc((100% - 880px)/2)) 120px}
+  .device.dk .fchips{margin:0;padding:0}
+  .device.dk .bottom{left:50%;right:auto;width:560px;transform:translateX(-50%)}
+}
+@media (min-width:960px){
+  .device.dk .screen{padding-left:272px}
+  .device.dk .bottom{left:16px;top:16px;bottom:16px;right:auto;width:240px;transform:none;flex-direction:column;align-items:stretch;justify-content:flex-start;border-radius:28px;padding:16px 12px;gap:4px;background:var(--g1);border:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;overflow-y:auto}
+  .device.dk .bottom button,.device.dk .bottom button.on{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;min-height:48px;padding:0 16px;font-size:.9rem}
+  .device.dk .bottom button.on{background:var(--nva);color:var(--t1)}
+  .device.dk .content{padding-bottom:48px}
+  .device.dk.home .content{padding-top:32px}
+  .side-brand{display:flex;align-items:center;gap:12px;padding:4px 8px 20px}
+  .side-brand img{width:40px;height:40px;border-radius:50%;flex:none}
+  .side-brand span{display:flex;flex-direction:column;font-size:.78rem;color:var(--t2);line-height:1.3}
+  .side-brand b{font-size:1rem;font-weight:600;color:var(--t1)}
+  .device.dk .sheet{align-items:center;justify-content:center}
+}
+.device.dk svg.ic,.device.dk .bottom button.on svg.ic{width:22px;height:22px;border:0;border-radius:0;background:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+@media (min-width:960px){.device.dk .abl .logo,.device.dk .kbar .logo{display:none}}
+.demo select{font:inherit;font-size:1rem;min-height:44px;border-radius:14px;border:0;background:var(--g2);color:var(--t1);padding:0 12px;width:100%;color-scheme:var(--cs)}
+.demo .tags .fc{min-height:40px}
 @media print{body{display:none!important}}
 </style>
 </head>
 <body>
-
-<header class="top wrap">
-  <div class="roles" id="roles" role="group" aria-label="Ver como"><span class="lbl">Ver como</span></div>
-</header>
 
 <main class="wrap stage">
   <div class="fit" id="fit"><div class="device" id="device">
