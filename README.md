@@ -1,32 +1,34 @@
-# Missão Ortodoxa da Bahia
-
-Plataforma da Missão em formato de app: catequese (agenda, histórico, dúvidas e fontes), cronograma, ágapes, recursos, coro, tarefas, pessoas e finanças.
+# Missão Ortodoxa da Bahia · Sistema da Missão
 
 **Autor:** Mateus Quintanilha
 
 Acesso: https://quintanilhadev.github.io/missao-ortodoxa-bahia/
 
-## O que a plataforma faz
+O sistema segue o protótipo aprovado, tela por tela: os mesmos módulos, textos, exemplos e o visual bento escuro com a barra de navegação em vidro. No celular e no app Android ele ocupa a tela inteira; no computador aparece dentro da moldura de aparelho, com a barra "Ver como" para trocar de perfil.
 
-- **Agenda da catequese**: cada tema acontece no sábado 14h e no domingo 18h. A agenda pode ser assinada no Google Calendar ou baixada em `.ics`, e cada encontro tem seu botão "Google Calendar". O link de cada reunião é gerado automaticamente e é único por encontro.
-- **Gravações e materiais**: a gravação é assistida dentro do app, sem opção de baixar. Slides e resumos são só para leitura, sem baixar e sem compartilhar. As fontes (links e arquivos) podem ser abertas, baixadas e compartilhadas.
-- **Dúvidas**: a pergunta vai para os catequistas. Um escreve a resposta e o outro valida: aprova, ou altera o texto, inclui fontes e materiais e indica uma catequese do histórico. Se houve alteração, o autor aceita ou não. Os dois conversam antes do envio. A resposta só é enviada quando os dois concordam. Depois, o catequista pode pedir para torná-la pública; quem perguntou decide.
-- **Recursos**: depois da bênção do padre, quem fez a demanda envia os dados de pagamento, acompanha a entrega e envia a nota. Gabriel paga, lança na planilha e registra o recebimento na missão.
+## O que foi acrescentado ao protótipo
 
-Esta versão é uma demonstração com dados fictícios, guardados no próprio aparelho. O menu de perfil permite ver o sistema como cada pessoa.
+- **Agenda da catequese no Google Calendar**: em Catequese › Próximas, "Assinar no Google Calendar" (a agenda se atualiza sozinha) ou "Baixar arquivo .ics". Cada encontro também tem o botão "Adicionar ao Google Calendar".
+- **Link da reunião gerado automaticamente**: cada encontro e cada horário (sábado 14h e domingo 18h) tem um link próprio, que vai junto no Google Calendar e aparece no botão "Entrar na reunião" 30 minutos antes.
+- **Gravação só no app**: o vídeo toca dentro do app, sem opção de baixar.
+- **Slides e resumo só para leitura**: abrem dentro do app, sem copiar, baixar, imprimir ou compartilhar.
+- **Fontes livres**: links e arquivos da biblioteca podem ser abertos, baixados e compartilhados.
 
-## Desenvolvimento
+## Estrutura
+
+- `site/index.html`: página e estilos do protótipo.
+- `site/js/ev.js`: eventos de exemplo, links de reunião e geração da agenda.
+- `site/js/lcd.js` e `site/js/fol.js`: calendário litúrgico e folheto da Divina Liturgia.
+- `site/js/src/`: telas e funcionamento.
+- `public/`: brasão, fontes, gravação de exemplo e arquivos da biblioteca.
+- `android/`: app Android que abre o sistema publicado.
+
+## Comandos
 
 ```bash
 npm install
-npm run dev          # http://localhost:3000
-npm run build        # gera a pasta out/ (site estático)
-npm test             # testes de lógica
-node tests/serve.mjs & npm run test:e2e   # testes de navegador sobre o build
+npm run build      # monta o site em out/
+npm test           # testes da agenda
+npm run serve &    # serve out/ em http://localhost:3100/missao-ortodoxa-bahia/
+npm run test:e2e   # testes de navegador
 ```
-
-Variáveis (ver `.env.example`): `NEXT_PUBLIC_BASE_PATH` e `NEXT_PUBLIC_SITE_URL`.
-
-## App Android
-
-A pasta `android/` contém o app que espelha a plataforma: ele abre o endereço publicado, então toda atualização do site aparece no app na hora.
