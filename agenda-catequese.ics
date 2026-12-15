@@ -1,0 +1,214 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Missao Ortodoxa da Bahia//Catequese//PT
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+X-WR-CALNAME:Catequese · Missão Ortodoxa da Bahia
+X-WR-TIMEZONE:America/Bahia
+BEGIN:VEVENT
+UID:c1-s@missao-ortodoxa-bahia
+DTSTAMP:20261201T120000Z
+DTSTART:20261212T170000Z
+DTEND:20261212T183000Z
+SUMMARY:Catequese: Sacramentos: Eucaristia
+DESCRIPTION:Catequese da Missão Ortodoxa da Bahia.\nTema: Sacramentos: E
+ ucaristia (Pão e vinho\, epiclese e comunhão)\nTurma: Sábado 14h · c
+ om Gabriel\n\nEntrar na reunião: https://meet.jit.si/MissaoOrtodoxaBahi
+ a-20261212-Sab14h-1jwavev
+LOCATION:https://meet.jit.si/MissaoOrtodoxaBahia-20261212-Sab14h-1jwavev
+URL:https://meet.jit.si/MissaoOrtodoxaBahia-20261212-Sab14h-1jwavev
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Catequese em 30 minutos
+TRIGGER:-PT30M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:c1-d@missao-ortodoxa-bahia
+DTSTAMP:20261201T120000Z
+DTSTART:20261213T210000Z
+DTEND:20261213T223000Z
+SUMMARY:Catequese: Sacramentos: Eucaristia
+DESCRIPTION:Catequese da Missão Ortodoxa da Bahia.\nTema: Sacramentos: E
+ ucaristia (Pão e vinho\, epiclese e comunhão)\nTurma: Domingo 18h · c
+ om Dionísio\n\nEntrar na reunião: https://meet.jit.si/MissaoOrtodoxaBa
+ hia-20261213-Dom18h-1emif8e
+LOCATION:https://meet.jit.si/MissaoOrtodoxaBahia-20261213-Dom18h-1emif8e
+URL:https://meet.jit.si/MissaoOrtodoxaBahia-20261213-Dom18h-1emif8e
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Catequese em 30 minutos
+TRIGGER:-PT30M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:c2-s@missao-ortodoxa-bahia
+DTSTAMP:20261201T120000Z
+DTSTART:20261219T170000Z
+DTEND:20261219T183000Z
+SUMMARY:Catequese: Vida Litúrgica Ortodoxa 1
+DESCRIPTION:Catequese da Missão Ortodoxa da Bahia.\nTema: Vida Litúrgic
+ a Ortodoxa 1\nTurma: Sábado 14h · com Gabriel\n\nEntrar na reunião: h
+ ttps://meet.jit.si/MissaoOrtodoxaBahia-20261219-Sab14h-1hoawd4
+LOCATION:https://meet.jit.si/MissaoOrtodoxaBahia-20261219-Sab14h-1hoawd4
+URL:https://meet.jit.si/MissaoOrtodoxaBahia-20261219-Sab14h-1hoawd4
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Catequese em 30 minutos
+TRIGGER:-PT30M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:c2-d@missao-ortodoxa-bahia
+DTSTAMP:20261201T120000Z
+DTSTART:20261220T210000Z
+DTEND:20261220T223000Z
+SUMMARY:Catequese: Vida Litúrgica Ortodoxa 1
+DESCRIPTION:Catequese da Missão Ortodoxa da Bahia.\nTema: Vida Litúrgic
+ a Ortodoxa 1\nTurma: Domingo 18h · com Dionísio\n\nEntrar na reunião:
+  https://meet.jit.si/MissaoOrtodoxaBahia-20261220-Dom18h-1o21rbh
+LOCATION:https://meet.jit.si/MissaoOrtodoxaBahia-20261220-Dom18h-1o21rbh
+URL:https://meet.jit.si/MissaoOrtodoxaBahia-20261220-Dom18h-1o21rbh
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Catequese em 30 minutos
+TRIGGER:-PT30M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cn0-s@missao-ortodoxa-bahia
+DTSTAMP:20261201T120000Z
+DTSTART:20270109T170000Z
+DTEND:20270109T183000Z
+SUMMARY:Catequese: Confissão
+DESCRIPTION:Catequese da Missão Ortodoxa da Bahia.\nTema: Confissão\nTu
+ rma: Sábado 14h · com Gabriel\n\nEntrar na reunião: https://meet.jit.
+ si/MissaoOrtodoxaBahia-20270109-Sab14h-vkm4iy
+LOCATION:https://meet.jit.si/MissaoOrtodoxaBahia-20270109-Sab14h-vkm4iy
+URL:https://meet.jit.si/MissaoOrtodoxaBahia-20270109-Sab14h-vkm4iy
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Catequese em 30 minutos
+TRIGGER:-PT30M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cn0-d@missao-ortodoxa-bahia
+DTSTAMP:20261201T120000Z
+DTSTART:20270110T210000Z
+DTEND:20270110T223000Z
+SUMMARY:Catequese: Confissão
+DESCRIPTION:Catequese da Missão Ortodoxa da Bahia.\nTema: Confissão\nTu
+ rma: Domingo 18h · com Dionísio\n\nEntrar na reunião: https://meet.ji
+ t.si/MissaoOrtodoxaBahia-20270110-Dom18h-ymhr5n
+LOCATION:https://meet.jit.si/MissaoOrtodoxaBahia-20270110-Dom18h-ymhr5n
+URL:https://meet.jit.si/MissaoOrtodoxaBahia-20270110-Dom18h-ymhr5n
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Catequese em 30 minutos
+TRIGGER:-PT30M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cn1-s@missao-ortodoxa-bahia
+DTSTAMP:20261201T120000Z
+DTSTART:20270116T170000Z
+DTEND:20270116T183000Z
+SUMMARY:Catequese: Unção
+DESCRIPTION:Catequese da Missão Ortodoxa da Bahia.\nTema: Unção\nTurma
+ : Sábado 14h · com Gabriel\n\nEntrar na reunião: https://meet.jit.si/
+ MissaoOrtodoxaBahia-20270116-Sab14h-tcm5h7
+LOCATION:https://meet.jit.si/MissaoOrtodoxaBahia-20270116-Sab14h-tcm5h7
+URL:https://meet.jit.si/MissaoOrtodoxaBahia-20270116-Sab14h-tcm5h7
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Catequese em 30 minutos
+TRIGGER:-PT30M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cn1-d@missao-ortodoxa-bahia
+DTSTAMP:20261201T120000Z
+DTSTART:20270117T210000Z
+DTEND:20270117T223000Z
+SUMMARY:Catequese: Unção
+DESCRIPTION:Catequese da Missão Ortodoxa da Bahia.\nTema: Unção\nTurma
+ : Domingo 18h · com Dionísio\n\nEntrar na reunião: https://meet.jit.s
+ i/MissaoOrtodoxaBahia-20270117-Dom18h-qaqiui
+LOCATION:https://meet.jit.si/MissaoOrtodoxaBahia-20270117-Dom18h-qaqiui
+URL:https://meet.jit.si/MissaoOrtodoxaBahia-20270117-Dom18h-qaqiui
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Catequese em 30 minutos
+TRIGGER:-PT30M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cn2-s@missao-ortodoxa-bahia
+DTSTAMP:20261201T120000Z
+DTSTART:20270123T170000Z
+DTEND:20270123T183000Z
+SUMMARY:Catequese: Matrimônio
+DESCRIPTION:Catequese da Missão Ortodoxa da Bahia.\nTema: Matrimônio\nT
+ urma: Sábado 14h · com Gabriel\n\nEntrar na reunião: https://meet.jit
+ .si/MissaoOrtodoxaBahia-20270123-Sab14h-r4m6fg
+LOCATION:https://meet.jit.si/MissaoOrtodoxaBahia-20270123-Sab14h-r4m6fg
+URL:https://meet.jit.si/MissaoOrtodoxaBahia-20270123-Sab14h-r4m6fg
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Catequese em 30 minutos
+TRIGGER:-PT30M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cn2-d@missao-ortodoxa-bahia
+DTSTAMP:20261201T120000Z
+DTSTART:20270124T210000Z
+DTEND:20270124T223000Z
+SUMMARY:Catequese: Matrimônio
+DESCRIPTION:Catequese da Missão Ortodoxa da Bahia.\nTema: Matrimônio\nT
+ urma: Domingo 18h · com Dionísio\n\nEntrar na reunião: https://meet.j
+ it.si/MissaoOrtodoxaBahia-20270124-Dom18h-vag7u1
+LOCATION:https://meet.jit.si/MissaoOrtodoxaBahia-20270124-Dom18h-vag7u1
+URL:https://meet.jit.si/MissaoOrtodoxaBahia-20270124-Dom18h-vag7u1
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Catequese em 30 minutos
+TRIGGER:-PT30M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cn3-s@missao-ortodoxa-bahia
+DTSTAMP:20261201T120000Z
+DTSTART:20270130T170000Z
+DTEND:20270130T183000Z
+SUMMARY:Catequese: Monasticismo
+DESCRIPTION:Catequese da Missão Ortodoxa da Bahia.\nTema: Monasticismo\n
+ Turma: Sábado 14h · com Gabriel\n\nEntrar na reunião: https://meet.ji
+ t.si/MissaoOrtodoxaBahia-20270130-Sab14h-r4j0xh
+LOCATION:https://meet.jit.si/MissaoOrtodoxaBahia-20270130-Sab14h-r4j0xh
+URL:https://meet.jit.si/MissaoOrtodoxaBahia-20270130-Sab14h-r4j0xh
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Catequese em 30 minutos
+TRIGGER:-PT30M
+END:VALARM
+END:VEVENT
+BEGIN:VEVENT
+UID:cn3-d@missao-ortodoxa-bahia
+DTSTAMP:20261201T120000Z
+DTSTART:20270131T210000Z
+DTEND:20270131T223000Z
+SUMMARY:Catequese: Monasticismo
+DESCRIPTION:Catequese da Missão Ortodoxa da Bahia.\nTema: Monasticismo\n
+ Turma: Domingo 18h · com Dionísio\n\nEntrar na reunião: https://meet.
+ jit.si/MissaoOrtodoxaBahia-20270131-Dom18h-kqs5z4
+LOCATION:https://meet.jit.si/MissaoOrtodoxaBahia-20270131-Dom18h-kqs5z4
+URL:https://meet.jit.si/MissaoOrtodoxaBahia-20270131-Dom18h-kqs5z4
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Catequese em 30 minutos
+TRIGGER:-PT30M
+END:VALARM
+END:VEVENT
+END:VCALENDAR
