@@ -22,7 +22,7 @@
       {n:'Aprovação e bênção',k:'aprovacao',a:'EEEPPPP',d:'Gabriel decide a compra; o padre dá a bênção final.',f:['Comparativo lado a lado','Gabriel consulta o padre e registra se houve bênção','Quem pediu vê a aprovação e a bênção']},
       {n:'Compra e entrega',k:'compra',a:'EEEPPPP',d:'Do pagamento até o recurso chegar à missão.',f:['Pagamento gera tarefa para lançar na planilha','Quem pediu garante a chegada e confirma o recebimento'],fl:['Data do pagamento','Previsão de entrega','Recebido em','Comprovante']}]},
     {id:'cronograma',n:'Cronograma',abas:[
-      {n:'Calendário',k:'calendario',a:'EEEVVVV',d:'Todos os eventos num só lugar.',f:['Lista (principal) e mês, com filtro por tipo de evento','Confirmação de presença em cada evento: provável, improvável ou não vou poder ir','Contagem de confirmações para o padre, Gabriel e Dionísio; a da Liturgia vira o número do ágape','Material das aulas (slides e fontes) só para quem esteve presente','Calendário juliano revisado, com dados do site da GOARCH']}]},
+      {n:'Calendário',k:'calendario',a:'EEEVVVV',d:'Todos os eventos num só lugar.',f:['Lista (principal) e mês, com filtro por tipo de evento','Confirmação de presença em cada evento: provável, improvável ou não vou poder ir','Contagem de confirmações para o padre, Gabriel e Dionísio; a da Liturgia vira o número do ágape','Material das aulas (slides e fontes) só para quem esteve presente','Calendário juliano revisado, com dados da Arquidiocese Grega Ortodoxa da América']}]},
     {id:'agapes',n:'Ágapes',abas:[
       {n:'Agenda de ágapes',k:'agenda',a:'EEEVVVV',d:'Cada ágape nasce de uma Divina Liturgia. Ao abrir, a lista do que levar.',f:['Data, local e pessoas estimadas pelas confirmações','Custeio por ágape: caixa, cada um leva ou misto (D8)','Lista do que levar, começando pela prósfora fixa; membros assumem itens pelo celular','Item pago pelo caixa gera tarefa para Gabriel lançar na planilha'],fl:['Data','Liturgia','Pessoas estimadas','Custeio']}]},
     {id:'coro',n:'Coro',abas:[
@@ -33,7 +33,7 @@
     {id:'tarefas',n:'Tarefas',abas:[
       {n:'Tarefas',k:'tarefas',a:'EEEPPPP',d:'O que precisa ser feito, por quem e até quando.',f:['Cada pessoa vê só as dela; padre, Gabriel e Dionísio veem todas','Tarefas automáticas para lançar pagamentos na planilha','Aviso perto do prazo (sugestão)']}]}
     ,{id:'liturgico',n:'Calendário litúrgico',abas:[
-      {n:'Calendário litúrgico',k:'litur',a:'VVVVVVV',d:'Dia a dia do calendário da Igreja, com leituras e abstinência.',f:['Consulta apenas, fora do fluxo principal do app','Cada dia abre os detalhes: santos e festas, leituras e abstinência','Dados do calendário Orthodox Feasts da GOARCH']}]}
+      {n:'Calendário litúrgico',k:'litur',a:'VVVVVVV',d:'Dia a dia do calendário da Igreja, com leituras e abstinência.',f:['Consulta apenas, fora do fluxo principal do app','Cada dia abre os detalhes: santos e festas, leituras e abstinência','Dados do calendário da Arquidiocese Grega Ortodoxa da América, em português']}]}
     ,{id:'admin',n:'Administração',abas:[
       {n:'Visão geral',k:'admvisao',a:'EEVNNNN',d:'Números da missão em tempo real.',f:[]},
       {n:'Aulas e materiais',k:'admaulas',a:'EEENNNN',d:'Gravação, slides, resumo e fontes de cada aula.',f:[]}]}
@@ -693,7 +693,7 @@
         h+='<div class="kt"><span class="k-lbl">Santos e festas</span>'+sl.map(function(z){return '<div class="lcrow">'+esc(z)+'</div>'}).join('')+'</div>';
         var rr=qrow('Evangelho do Orthros',o.m)+qrow('Antigo Testamento',o.o)+qrow('Epístola',o.e)+qrow('Evangelho',o.g);
         if(rr)h+='<div class="kt"><span class="k-lbl">Leituras</span>'+rr+'</div>';
-        return h+'<div class="hint">Fonte: calendário Orthodox Feasts da Arquidiocese Grega Ortodoxa da América. Os nomes dos santos e das festas estão como no original, em inglês. As referências bíblicas estão abreviadas em português.</div>';
+        return h+'<div class="hint">Fonte: calendário litúrgico da Arquidiocese Grega Ortodoxa da América, em tradução para o português. As referências bíblicas estão abreviadas.</div>';
       }
       var t=LC.filter(function(e){return e.d===TODAY})[0];
       if(t)h+='<div class="kc k1" data-lc="'+t.d+'" role="button" tabindex="0"><span class="k-tag">Hoje</span><div class="k-t">'+esc(t.n)+'</div><div class="k-when">'+lab(t.d)+'</div><div class="k-line">'+FL[t.f]+'</div><div class="k-line">'+t.rd+'</div></div>';
