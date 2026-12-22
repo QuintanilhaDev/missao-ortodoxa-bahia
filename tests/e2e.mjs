@@ -1,252 +1,343 @@
-// Testes de navegador sobre o site montado. Uso: npm run build && npm run serve & npm run test:e2e
+// Teste ponta a ponta contra o banco de verdade: cada pessoa entra com a própria conta.
+// Uso: CONTAS=/caminho/contas.json node tests/e2e.mjs   (o site precisa estar em http://localhost:3100)
+// contas.json: {"gabriel":[email,senha],"padre":[...],"dionisio":[...],"membro":[...],"catec":[...],"coro":[...],"orc":[...]}
 import { chromium } from 'playwright-core';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 
-const BASE = process.env.BASE ?? 'http://localhost:3100/missao-ortodoxa-bahia/';
-const browser = await chromium.launch({ executablePath: process.env.CHROME ?? '/usr/bin/google-chrome', args: ['--no-sandbox'] });
-let pass = 0;
-const fails = [];
-const ok = (c, m) => { if (!c) throw new Error(m ?? 'falhou'); };
-let cur = null;
-async function t(name, fn) { const t0 = Date.now(); if (process.env.DEBUG) console.log("…", name); try { await fn(); pass++; if (process.env.DEBUG) console.log("  ok", ((Date.now() - t0) / 1000).toFixed(1) + "s"); } catch (e) { let extra = ''; try { if (cur && process.env.DEBUG) extra = ' | tela: ' + (await cur.innerText('#content')).replace(/\s+/g, ' ').slice(0, 400); } catch { /* sem tela */ } fails.push(`${name}: ${String(e.message).split('\n')[0]}${extra}`); } }
-async function open(vp = { width: 390, height: 844 }) {
-  const ctx = await browser.newContext({ viewport: vp });
-  await ctx.route('https://meet.jit.si/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: 'reunião' }));
+const C = JSON.parse(readFileSync(process.env.CONTAS, 'utf8'));
+const BASE = process.env.BASE || 'http://localhost:3100/missao-ortodoxa-bahia/';
+const TAG = 'T' + Date.now().toString(36);
+const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--no-sandbox'] });
+let ok = 0, falhas = 0;
+const erros = [];
+mkdirSync('tests/tmp', { recursive: true });
+
+async function t(nome, fn) {
+  if (process.env.SO && !new RegExp(process.env.SO, 'i').test(nome)) return;
+  try { await fn(); ok++; console.log('ok  ', nome); }
+  catch (e) { falhas++; console.log('FALHA', nome, '\n     ', String(e.message || e).split('\n').slice(0, 3).join(' | ')); }
+}
+function assert(c, m) { if (!c) throw new Error(m); }
+
+async function entrar(role, w = 1280) {
+  const ctx = await b.newContext({ viewport: { width: w, height: 900 } });
   const p = await ctx.newPage();
-  p.setDefaultTimeout(8000);
-  p.errs = [];
-  p.on('pageerror', (e) => p.errs.push(e.message));
-  p.on('console', (m) => { if (m.type() === 'error') p.errs.push(m.text()); });
+  p.on('pageerror', (e) => erros.push(role + ': ' + e.message));
+  p.setDefaultTimeout(15000);
   await p.goto(BASE);
-  await p.waitForSelector('#content .kc, #content .kt');
-  cur = p;
+  await p.fill('#lg-e', C[role][0]); await p.fill('#lg-s', C[role][1]);
+  await p.click('button[data-act=entrar]');
+  await p.waitForSelector('#bottom button[data-mod]');
   return p;
 }
-const perfil = (p) => p.evaluate(() => document.getElementById('who').click());
-const como = async (p, r) => { await perfil(p); await p.click(`#content button[data-r="${r}"]`); };
-const relogio = async (p, v) => { await perfil(p); await p.selectOption('#clk', v); };
-const mod = async (p, m) => { const b = p.locator(`.bottom button[data-mod="${m}"]`); if (await b.count()) await b.click(); else { await p.click('.bottom button[data-more]'); await p.click(`.sheet-in button[data-mod="${m}"]`); } };
-const aba = (p, n) => p.click(`#tabs button:has-text("${n}")`);
-const txt = (p) => p.innerText('#content');
-const btn = (p, n) => p.locator('#content button', { hasText: n }).first();
-
-/* Carga e aparência */
-for (const vp of [{ width: 390, height: 844 }, { width: 360, height: 640 }, { width: 1280, height: 860 }]) {
-  const p = await open(vp);
-  const tag = vp.width + 'px';
-  await t(`${tag} carrega sem erros`, async () => { await p.waitForTimeout(300); ok(p.errs.length === 0, p.errs[0]); });
-  await t(`${tag} site sem moldura de aparelho e sem barra do protótipo`, async () => {
-    const r = await p.evaluate(() => ({ w: document.getElementById('device').getBoundingClientRect().width, h: document.getElementById('device').getBoundingClientRect().height, roles: !!document.getElementById('roles'), b: getComputedStyle(document.getElementById('device')).borderTopWidth }));
-    ok(Math.abs(r.w - vp.width) < 2 && Math.abs(r.h - vp.height) < 2 && !r.roles && r.b === '0px', JSON.stringify(r));
-  });
-  await t(`${tag} navegação certa para a largura`, async () => {
-    const side = await p.isVisible('.side-brand');
-    ok(side === vp.width >= 960, 'menu lateral');
-    ok((await p.locator('.bottom button[data-more]').count()) === (vp.width >= 960 ? 0 : 1), 'botão Mais');
-  });
-  await t(`${tag} trocar de perfil pelo perfil`, async () => {
-    await como(p, 'coro'); ok((await p.innerText('#who')).includes('Marta'));
-    await como(p, 'gabriel');
-  });
-  await t(`${tag} sem rolagem horizontal da página`, async () => { ok((await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0); });
-  await t(`${tag} fontes do protótipo carregadas`, async () => { ok(await p.evaluate(async () => { const a = await document.fonts.load('16px "IBM Plex Sans"'); const b = await document.fonts.load('12px "IBM Plex Mono"'); return a.length > 0 && b.length > 0; })); });
-  await p.context().close();
+async function mod(p, m, aba) {
+  if (await p.$(`#bottom button[data-mod="${m}"]`)) await p.click(`#bottom button[data-mod="${m}"]`);
+  else { await p.click('#bottom button[data-more]'); await p.click(`#sheet button[data-mod="${m}"]`); }
+  if (aba !== undefined) await p.click(`#tabs button[data-aba="${aba}"]`);
 }
+const btn = (p, act) => p.click(`#content [data-act="${act}"]`);
+const texto = (p) => p.$eval('#content', (c) => c.innerText);
+async function espera(p, re, ms = 15000) {
+  try { await p.waitForFunction((s) => new RegExp(s, 'i').test(document.querySelector('#content').innerText), re.source || re, { timeout: ms }); }
+  catch (e) { throw new Error('não apareceu ' + re + ' · tela: ' + (await texto(p)).replace(/\s+/g, ' ').slice(0, 400)); }
+}
+async function salvo(p) { await p.waitForTimeout(1500); }
 
-/* Telas do protótipo: todos os perfis e módulos abrem */
-{
-  const p = await open();
-  for (const r of ['padre', 'gabriel', 'dionisio', 'membro', 'catec', 'coro', 'orc']) {
-    await t(`perfil ${r}: todos os módulos e abas abrem`, async () => {
-      await como(p, r);
-      const mods = await p.evaluate(() => [...document.querySelectorAll('.bottom button[data-mod]')].map((b) => b.dataset.mod));
-      if (await p.locator('.bottom button[data-more]').count()) { await p.click('.bottom button[data-more]'); mods.push(...await p.evaluate(() => [...document.querySelectorAll('.sheet-in button[data-mod]')].map((b) => b.dataset.mod))); await p.click('.sheet-in button[data-close]'); }
-      for (const m of mods) {
-        await mod(p, m);
-        const tabs = await p.locator('#tabs button').count();
-        for (let i = 0; i < Math.max(1, tabs); i++) { if (tabs) await p.locator('#tabs button').nth(i).click(); ok((await txt(p)).trim().length > 0, `${m}/${i} vazio`); }
-      }
-      ok(p.errs.length === 0, p.errs[0]);
-    });
+// ---------------------------------------------------------------------------
+const g = await entrar('gabriel');
+const d = await entrar('dionisio');
+const m = await entrar('membro', 390);
+const cat = await entrar('catec', 390);
+const orc = await entrar('orc');
+const coro = await entrar('coro');
+
+const AULA = 'Aula ' + TAG;
+let aulaId = '';
+
+await t('Gabriel cria uma aula de catequese com sábado e domingo', async () => {
+  await mod(g, 'catequese', 1);
+  await btn(g, 'evnew:cat');
+  await g.fill('#f-n', AULA);
+  const hoje = await g.evaluate(() => new Date(Date.now() - 3 * 3600000).toISOString().slice(0, 10));
+  await g.fill('#f-d', hoje);
+  await btn(g, 'evsave');
+  await espera(g, /Gerar link/);
+  await salvo(g);
+  aulaId = await g.evaluate((n) => { const el = [...document.querySelectorAll('[data-act^="genlink:"]')][0]; return el ? el.dataset.act.split(':')[1] : ''; }, AULA);
+  assert(aulaId, 'aula sem botão de link de presença');
+});
+
+await t('A aula aparece ao vivo para o catecúmeno, sem recarregar', async () => {
+  await mod(cat, 'catequese', 1);
+  await espera(cat, new RegExp(AULA), 15000);
+});
+
+await t('Gabriel gera o link de presença e o catecúmeno marca presença pelo link', async () => {
+  await btn(g, 'genlink:' + aulaId);
+  await espera(g, /Presença · link ativo/);
+  await salvo(g);
+  await cat.goto('about:blank'); await cat.goto(BASE + '#p/' + aulaId);
+  await cat.waitForSelector('#bottom button[data-mod]');
+  await espera(cat, /Estou presente/);
+  await btn(cat, 'mark:' + aulaId);
+  await espera(cat, /Registrada às/);
+  await salvo(cat);
+  await cat.goto('about:blank'); await cat.goto(BASE + '#p/' + aulaId);
+  await cat.waitForSelector('#bottom button[data-mod]');
+  await espera(cat, /Registrada às/);
+  await espera(g, /link ativo[\s\S]*\n1\n/, 15000);
+});
+
+await t('Presença não muda depois de marcada (o banco recusa alteração)', async () => {
+  const r = await cat.evaluate(async (id) => { const sb = window.supabase.createClient(window.__CFG.url, window.__CFG.key, { auth: { storageKey: 'missao-sessao' } });
+    const u = (await sb.auth.getUser()).data.user.id; const x = await sb.from('registros').update({ dados: { ev: id, h: '00h00', u } }).eq('colecao', 'presenca').eq('id', id + ':' + u).select(); return x.data ? x.data.length : -1; }, aulaId);
+  assert(r === 0, 'presença foi alterada');
+});
+
+const PASSADA = 'c2';
+await t('Gabriel cadastra fonte na biblioteca e publica gravação, slides, resumo e fonte de uma aula', async () => {
+  await mod(g, 'catequese', 4);
+  await btn(g, 'libnew');
+  await g.fill('#l-t', 'Fonte ' + TAG);
+  writeFileSync('tests/tmp/fonte.pdf', '%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n');
+  await g.setInputFiles('#l-f', 'tests/tmp/fonte.pdf');
+  await btn(g, 'libsave');
+  await espera(g, new RegExp('Fonte ' + TAG));
+  await mod(g, 'admin', 1);
+  await g.click(`#content [data-act="amat:${PASSADA}"]`);
+  await g.setInputFiles('#am-v', 'tests/fixtures/video.mp4');
+  await espera(g, /Gravação enviada/, 60000);
+  await g.fill('#am-s', 'Primeiro slide ' + TAG + '\nTópico A\n---\nSegundo slide\nTópico B');
+  await g.fill('#am-r', 'Resumo da aula ' + TAG + '.\n\nSegundo parágrafo.');
+  await g.click(`#content button[data-act^="amatf:"]:has-text("Fonte ${TAG}")`);
+  await btn(g, 'amatsave:' + PASSADA);
+  await espera(g, /Material salvo/, 60000);
+  await salvo(g);
+});
+
+await t('O catecúmeno assiste à gravação sem link de download e lê slides e resumo protegidos', async () => {
+  await mod(cat, 'catequese', 2);
+  await cat.click(`#content [data-ev="${PASSADA}"]`);
+  await btn(cat, 'play:' + PASSADA);
+  await cat.waitForFunction(() => { const v = document.querySelector('video.pvid'); return v && /^blob:/.test(v.src); }, null, { timeout: 30000 });
+  const cl = await cat.$eval('video.pvid', (v) => v.getAttribute('controlslist'));
+  assert(/nodownload/.test(cl), 'player sem nodownload');
+  await btn(cat, 'mat:slides:' + PASSADA);
+  await espera(cat, new RegExp('Primeiro slide ' + TAG));
+  assert(await cat.$('#content [data-prot="1"]'), 'slides sem proteção');
+  await btn(cat, 'sl:1'); await espera(cat, /Segundo slide/);
+  await btn(cat, 'mat:resumo:' + PASSADA);
+  await espera(cat, new RegExp('Resumo da aula ' + TAG));
+  await btn(cat, 'mat:fontes:' + PASSADA);
+  await espera(cat, new RegExp('Fonte ' + TAG));
+  const dl = await cat.$eval('#content a[download]', (a) => a.href);
+  const r = await cat.evaluate((u) => fetch(u).then((x) => x.status), dl);
+  assert(r === 200 && /[?&]download=/.test(dl), 'fonte não baixa: ' + r + ' ' + dl);
+});
+
+await t('Dúvida: catecúmeno pergunta, Gabriel responde, Dionísio revisa e aprova, catecúmeno lê', async () => {
+  await mod(cat, 'catequese', 3);
+  await cat.click('#content [data-act="dvt:p"]');
+  await btn(cat, 'dvnew');
+  await cat.fill('#f-msg', 'Pergunta ' + TAG);
+  await btn(cat, 'dvsendq');
+  await salvo(cat);
+  await mod(g, 'catequese', 3); await g.click('#content [data-act="dvt:p"]');
+  await espera(g, new RegExp('Pergunta ' + TAG));
+  await g.click(`#content [data-dv]:has-text("Pergunta ${TAG}")`);
+  await g.fill('#f-msg', 'Resposta ' + TAG);
+  await g.click('#content [data-act^="dvsend:"]');
+  await espera(g, /Em revisão/);
+  await salvo(g);
+  await mod(d, 'inicio');
+  await espera(d, new RegExp('Revisar a resposta'), 15000);
+  await d.click('#content .k-go');
+  await espera(d, new RegExp('Resposta ' + TAG));
+  await d.click('#content [data-act^="dvok:"]');
+  await salvo(d);
+  await mod(cat, 'catequese', 3); await cat.click('#content [data-act="dvt:p"]');
+  await cat.click(`#content [data-dv]:has-text("Pergunta ${TAG}")`);
+  await espera(cat, new RegExp('Resposta ' + TAG));
+  await espera(cat, /revisado por/);
+});
+
+const REC = 'Recurso ' + TAG;
+await t('Recursos: do pedido do membro até "Recebida na missão"', async () => {
+  await mod(m, 'recursos', 0);
+  await btn(m, 'rdnew');
+  await m.fill('#rf-n', REC); await m.fill('#rf-w', 'motivo'); await m.fill('#rf-c', 'contexto');
+  await btn(m, 'rdsend'); await salvo(m);
+  await mod(g, 'recursos', 0);
+  await espera(g, new RegExp(REC));
+  await g.click(`#content [data-rd]:has-text("${REC}")`);
+  await g.click('#content [data-act^="rok:"]'); await salvo(g);
+  await mod(orc, 'recursos', 1);
+  await espera(orc, new RegExp(REC));
+  await orc.click(`#content [data-cq]:has-text("${REC}")`);
+  await orc.click('#content [data-act^="qacc:"]'); await salvo(orc);
+  await btn(orc, 'qnew');
+  await orc.fill('#q-emp', 'Empresa ' + TAG); await orc.fill('#q-pr', 'R$ 100,00'); await orc.fill('#q-pz', '5 dias');
+  await orc.click('#content [data-act^="qsave:"]');
+  await orc.click('#content [data-act^="qdone:"]'); await salvo(orc);
+  await mod(g, 'recursos', 1);
+  await g.click(`#content [data-cq]:has-text("${REC}")`);
+  await g.click('#content [data-act^="qok:"]'); await salvo(g);
+  await mod(g, 'recursos', 0);
+  await g.click(`#content [data-rd]:has-text("${REC}")`);
+  await g.click('#content [data-act^="bless:"]'); await salvo(g);
+  await mod(m, 'recursos', 0);
+  await m.click(`#content [data-rd]:has-text("${REC}")`);
+  await espera(m, /Enviar os dados de pagamento/);
+  await m.fill('#rd-pix', 'pix-' + TAG);
+  await m.click('#content [data-act^="pixsend:"]'); await salvo(m);
+  await mod(g, 'recursos', 0);
+  await g.click(`#content [data-rd]:has-text("${REC}")`);
+  await espera(g, new RegExp('pix-' + TAG));
+  await g.click('#content [data-act^="pay:"]'); await salvo(g);
+  await mod(g, 'tarefas');
+  await espera(g, new RegExp('Lançar na planilha de fluxo de caixa: ' + REC.toLowerCase()));
+  await mod(m, 'recursos', 0);
+  await m.click(`#content [data-rd]:has-text("${REC}")`);
+  await m.fill('#rd-nota', 'NF-' + TAG);
+  await m.click('#content [data-act^="notasend:"]'); await salvo(m);
+  await mod(g, 'recursos', 0);
+  await g.click(`#content [data-rd]:has-text("${REC}")`);
+  await espera(g, new RegExp('NF-' + TAG));
+  await g.click('#content [data-act^="recv:"]'); await salvo(g);
+  await espera(g, /Recebida na missão/);
+});
+
+await t('Dados de pagamento ficam ocultos para o orçamentista e o padre', async () => {
+  const p = await entrar('padre');
+  for (const pg of [orc, p]) {
+    const n = await pg.evaluate(async () => { const sb = window.supabase.createClient(window.__CFG.url, window.__CFG.key, { auth: { storageKey: 'missao-sessao' } }); const r = await sb.from('registros').select('id').eq('colecao', 'demanda_priv'); return r.data.length; });
+    assert(n === 0, 'vê dados de pagamento');
   }
-  await t('exemplos do protótipo presentes', async () => {
-    await como(p, 'gabriel'); await mod(p, 'inicio');
-    ok((await txt(p)).includes('Liberar o acesso de Bruno'));
-    await mod(p, 'liturgico'); ok((await txt(p)).includes('Daniel the Stylite'));
-    await mod(p, 'coro'); await aba(p, 'Folheto'); const f = await txt(p);
-    ok(f.includes('PRELÚDIO') && f.includes('BENÇÃO FINAL') && f.includes('Missão Ortodoxa da Bahia.'));
-  });
-  await p.context().close();
-}
+  await p.close();
+});
 
-/* Agenda: link automático e Google Calendar */
-{
-  const p = await open();
-  await como(p, 'catec'); await mod(p, 'catequese'); await aba(p, 'Próximas');
-  await t('agenda: cartão de importação para o Google Calendar', async () => {
-    const h = decodeURIComponent(await p.getAttribute('[data-gcal] a:has-text("Assinar no Google Calendar")', 'href'));
-    ok(h.startsWith('https://calendar.google.com/calendar/render?cid=webcal://') && h.endsWith('agenda-catequese-domingo.ics'), h);
-    const ics = await p.getAttribute('[data-gcal] a:has-text("Baixar arquivo .ics")', 'href');
-    const r = await p.request.get(new URL(ics, BASE).href);
-    ok(r.status() === 200 && (await r.text()).includes('BEGIN:VEVENT'));
-  });
-  await t('agenda: gestão recebe a agenda das duas turmas', async () => {
-    await como(p, 'gabriel'); await mod(p, 'catequese'); await aba(p, 'Próximas');
-    ok((await p.getAttribute('[data-gcal] a:has-text("Baixar arquivo .ics")', 'href')) === 'agenda-catequese.ics');
-    for (const f of ['agenda-catequese-sabado.ics', 'agenda-catequese-domingo.ics']) ok((await p.request.get(BASE + f)).status() === 200, f);
-  });
-  await t('evento: Google Calendar e link da reunião de cada horário', async () => {
-    await p.click('#content .kc.k1[data-ev]');
-    const hs = await p.$$eval('[data-agenda] a', (a) => a.map((x) => x.href));
-    ok(hs.length === 2, 'dois horários');
-    const loc = hs.map((h) => new URL(h).searchParams.get('location'));
-    ok(loc.every((l) => l.startsWith('https://meet.jit.si/')) && loc[0] !== loc[1]);
-    ok((await p.locator('[data-agenda] .lnk').count()) === 2, 'catequista vê o link');
-  });
-  await t('reunião: botão só 30 min antes, com o link do horário certo', async () => {
-    ok((await p.locator('button[data-meet]').count()) === 0, 'fora do horário');
-    await relogio(p, '2026-12-12T13:40'); await mod(p, 'catequese'); await aba(p, 'Próximas'); await p.click('#content .kc.k1[data-ev]');
-    const m = await p.getAttribute('button.wide[data-meet]', 'data-meet');
-    ok(m.includes('20261212-Sab14h'), m);
-    await p.evaluate(() => { window.__abertos = []; window.open = (u) => { window.__abertos.push(u); return null; }; });
-    await p.click('button.wide[data-meet]');
-    const ab = await p.evaluate(() => window.__abertos);
-    ok(ab.length === 1 && ab[0] === m, JSON.stringify(ab));
-  });
-  await t('reunião: catecúmeno de domingo não vê o link de sábado', async () => {
-    await como(p, 'catec'); await mod(p, 'catequese'); await aba(p, 'Próximas'); await p.click('#content .kc.k1[data-ev]');
-    ok((await p.locator('button[data-meet]').count()) === 0);
-    ok((await p.locator('[data-agenda] .lnk').count()) === 0, 'link exposto ao catecúmeno');
-    await relogio(p, '2026-12-13T17:40'); await mod(p, 'catequese'); await aba(p, 'Próximas'); await p.click('#content .kc.k1[data-ev]');
-    ok((await p.getAttribute('button.wide[data-meet]', 'data-meet')).includes('20261213-Dom18h'));
-  });
-  await t('presença: link aberto pelo catequista, marcada uma vez', async () => {
-    await relogio(p, '2026-12-12T13:40');
-    await como(p, 'gabriel'); await mod(p, 'catequese'); await aba(p, 'Próximas'); await p.click('#content .kc.k1[data-ev]');
-    await btn(p, 'Gerar link').click();
-    await como(p, 'membro'); await mod(p, 'catequese'); await aba(p, 'Próximas');
-    await btn(p, 'Estou presente').click();
-    ok((await txt(p)).includes('Registrada às 14h12'));
-  });
-  await t('agenda sem erros de console', async () => ok(p.errs.length === 0, p.errs[0]));
-  await p.context().close();
-}
+await t('O membro não consegue pular etapas da demanda (o banco recusa)', async () => {
+  await mod(m, 'recursos', 0);
+  const r = await m.evaluate(async () => { const sb = window.supabase.createClient(window.__CFG.url, window.__CFG.key, { auth: { storageKey: 'missao-sessao' } });
+    const u = (await sb.auth.getUser()).data.user.id; const id = 'dm' + Date.now();
+    await sb.from('registros').insert({ colecao: 'demanda', id, dados: { id, n: 'x', s: 'analise', by: u, q: [] } });
+    const x = await sb.from('registros').update({ dados: { id, n: 'x', s: 'pix', by: u, q: [] } }).eq('colecao', 'demanda').eq('id', id);
+    await sb.from('registros').delete().eq('colecao', 'demanda').eq('id', id);
+    return x.error ? x.error.message : 'aceitou'; });
+  assert(/não permitida/.test(r), r);
+});
 
-/* Gravação e materiais */
-{
-  const p = await open();
-  await como(p, 'catec'); await mod(p, 'catequese'); await aba(p, 'Histórico'); await p.click('#content [data-ev]');
-  await t('gravação: toca no app, por endereço temporário, sem baixar', async () => {
-    await p.click('.pp');
-    await p.waitForFunction(() => { const v = document.querySelector('video.pvid'); return v && v.src.startsWith('blob:') && v.readyState >= 1; });
-    const v = await p.$eval('video.pvid', (e) => ({ cl: e.getAttribute('controlslist'), pip: e.disablePictureInPicture }));
-    ok(v.cl.includes('nodownload') && v.pip);
-    ok(await p.$eval('.player', (e) => { const ev = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); e.dispatchEvent(ev); return ev.defaultPrevented; }));
-    ok((await p.locator('#content a[href$=".mp4"], #content a[download][href*="media"]').count()) === 0);
-  });
-  await t('gravação continua do mesmo ponto após outra ação na tela', async () => {
-    await p.$eval('video.pvid', (v) => { v.pause(); v.currentTime = 3; v.dispatchEvent(new Event('timeupdate')); });
-    await btn(p, 'Resumo').click();
-    await p.waitForFunction(() => { const v = document.querySelector('video.pvid'); return v && v.readyState >= 1 && v.currentTime >= 2.9; });
-  });
-  await t('slides: só leitura, sem copiar e sem baixar', async () => {
-    await btn(p, 'Slides').click();
-    ok((await p.innerText('.sld .sn')).startsWith('1 /'));
-    await btn(p, 'Próximo ›').click(); ok((await p.innerText('.sld .sn')).startsWith('2 /'));
-    ok((await p.$eval('[data-prot]', (e) => getComputedStyle(e).userSelect)) === 'none');
-    ok(await p.$eval('[data-prot]', (e) => { const ev = new Event('copy', { bubbles: true, cancelable: true }); e.dispatchEvent(ev); return ev.defaultPrevented; }));
-    ok((await p.locator('[data-prot] a').count()) === 0);
-  });
-  await t('resumo: só leitura', async () => {
-    await btn(p, 'Resumo').click();
-    ok((await p.innerText('.rsm')).includes('Este material não pode ser baixado'));
-    ok(await p.$eval('.rsm', (e) => { const ev = new MouseEvent('contextmenu', { bubbles: true, cancelable: true }); e.dispatchEvent(ev); return ev.defaultPrevented; }));
-  });
-  await t('impressão não mostra o material', async () => {
-    await p.emulateMedia({ media: 'print' }); ok((await p.$eval('body', (e) => getComputedStyle(e).display)) === 'none'); await p.emulateMedia({ media: 'screen' });
-  });
-  await t('fontes: abrir, baixar e compartilhar', async () => {
-    await btn(p, 'Fontes').click();
-    const row = p.locator('#content [data-fonte="l1"]').first();
-    ok((await row.locator('a:has-text("Abrir")').count()) === 1 && (await row.locator('a[download]').count()) === 1);
-    const r = await p.request.get(new URL(await row.locator('a[download]').getAttribute('href'), BASE).href);
-    ok(r.status() === 200 && r.headers()['content-type'].includes('pdf'));
-    ok((await p.locator('#content [data-fonte="l3"] a[download]').count()) === 0, 'link não tem baixar');
-    await p.context().grantPermissions(['clipboard-read', 'clipboard-write']);
-    await row.locator('button[data-share]').click();
-    ok((await p.evaluate(() => navigator.clipboard.readText())).endsWith('fontes/preparacao-para-a-confissao.pdf'));
-  });
-  await t('fontes na biblioteca e anexos das dúvidas abrem o arquivo', async () => {
-    await como(p, 'gabriel'); await mod(p, 'catequese'); await aba(p, 'Biblioteca');
-    ok((await p.locator('#content [data-fonte] a:has-text("Abrir")').count()) === 5);
-    await como(p, 'membro'); await mod(p, 'catequese'); await aba(p, 'Dúvidas'); await p.click('#content [data-dv="d1"]');
-    ok((await p.getAttribute('a.att', 'href')) === 'fontes/preparacao-para-a-confissao.pdf');
-  });
-  await t('materiais sem erros de console', async () => ok(p.errs.length === 0, p.errs[0]));
-  await p.context().close();
-}
+await t('Divina Liturgia: membro confirma presença e assume item do ágape; a gestão vê a contagem', async () => {
+  await mod(m, 'cronograma');
+  await m.click('#content [data-view="lista"]');
+  await m.click('#content [data-filter="lit"]');
+  const lit = await m.$eval('#content .kc.k1[data-ev]', (x) => x.dataset.ev);
+  await m.click('#content .kc.k1[data-ev]');
+  if (await m.getAttribute(`#content button[data-rsvp="${lit}:c"]`, 'aria-pressed') !== 'true') { await m.click(`#content button[data-rsvp="${lit}:c"]`); await salvo(m); }
+  await btn(m, 'evback');
+  await mod(m, 'agapes');
+  await m.click('#content [data-ag]');
+  if (await m.$('#content [data-act^="idrop:"]')) { await m.click('#content [data-act^="idrop:"]'); await salvo(m); }
+  await m.click('#content [data-act^="itake:"]'); await salvo(m);
+  await espera(m, /Responsável: Você/);
+  await mod(g, 'agapes');
+  await espera(g, /1 pessoas prováveis|1 pessoa/);
+});
 
-/* Dúvidas: fluxo dos dois catequistas, como no protótipo */
-{
-  const p = await open();
-  const Q = 'Por que acendemos velas?';
-  await t('dúvida: pergunta vai aos catequistas', async () => {
-    await como(p, 'membro'); await mod(p, 'catequese'); await aba(p, 'Dúvidas');
-    await btn(p, 'Perguntar ao catequista').click(); await p.fill('#f-msg', Q); await btn(p, 'Enviar').click();
-    ok((await txt(p)).includes('Aguardando resposta'));
-  });
-  await t('dúvida: Gabriel responde com anexo e catequese; vai para Dionísio', async () => {
-    await como(p, 'gabriel'); await mod(p, 'catequese'); await aba(p, 'Dúvidas'); await p.click(`#content [data-dv]:has-text("${Q}")`);
-    await p.fill('#f-msg', 'A vela é sinal da oração.');
-    await p.click('button[data-act="att:l1"]'); await p.click('#content button[data-act^="ref:"] >> nth=0');
-    await btn(p, 'Enviar para revisão de Dionísio').click();
-    ok((await txt(p)).includes('Aguardando Dionísio'));
-  });
-  await t('dúvida: quem perguntou ainda não vê a resposta', async () => {
-    await como(p, 'membro'); await mod(p, 'catequese'); await aba(p, 'Dúvidas'); await p.click(`#content [data-dv]:has-text("${Q}")`);
-    ok(!(await txt(p)).includes('sinal da oração'));
-  });
-  await t('dúvida: Dionísio revisa, Gabriel aceita, resposta enviada', async () => {
-    await como(p, 'dionisio'); await mod(p, 'catequese'); await aba(p, 'Dúvidas'); await p.click(`#content [data-dv]:has-text("${Q}")`);
-    await btn(p, 'Revisar').click(); await p.fill('#f-msg', 'A vela é sinal da oração e da luz de Cristo.'); await p.fill('#dv-note', 'Acrescentei a luz.');
-    await btn(p, 'Enviar sugestões').click();
-    await como(p, 'gabriel'); await mod(p, 'catequese'); await aba(p, 'Dúvidas'); await p.click(`#content [data-dv]:has-text("${Q}")`);
-    ok((await txt(p)).includes('Acrescentei a luz.'));
-    await btn(p, 'Aceitar e enviar').click();
-    await como(p, 'membro'); await mod(p, 'catequese'); await aba(p, 'Dúvidas'); await p.click(`#content [data-dv]:has-text("${Q}")`);
-    const x = await txt(p); ok(x.includes('luz de Cristo') && x.toUpperCase().includes('REVISADO POR DIONÍSIO'));
-  });
-  await t('dúvida: pedido de publicação e permissão de quem perguntou', async () => {
-    await como(p, 'dionisio'); await mod(p, 'catequese'); await aba(p, 'Dúvidas'); await p.click('#content button[data-act="dvt:r"]'); await p.click(`#content [data-dv]:has-text("${Q}")`);
-    await btn(p, 'Tornar pública').click();
-    await como(p, 'membro'); await mod(p, 'catequese'); await aba(p, 'Dúvidas'); await p.click('#content button[data-act="dvt:p"]'); await p.click(`#content [data-dv]:has-text("${Q}")`);
-    await btn(p, 'Permitir').click(); ok((await txt(p)).includes('Público'));
-  });
-  await t('dúvidas sem erros de console', async () => ok(p.errs.length === 0, p.errs[0]));
-  await p.context().close();
-}
+await t('Tarefa enviada ao coro aparece para o coro e some quando concluída', async () => {
+  await mod(g, 'tarefas');
+  await btn(g, 'tknew');
+  await g.fill('#tk-t', 'Tarefa ' + TAG); await g.selectOption('#tk-to', 'coro');
+  await btn(g, 'tksave'); await salvo(g);
+  await mod(coro, 'tarefas');
+  await espera(coro, new RegExp('Tarefa ' + TAG));
+  await coro.click(`#content [data-act^="tkdone:"]`); await salvo(coro);
+  await espera(coro, /Ensaiar|Nenhuma tarefa/);
+});
 
-/* Recursos: depois da bênção */
-{
-  const p = await open();
-  await t('recursos: bênção, dados de pagamento, pagamento, nota e recebimento', async () => {
-    await como(p, 'gabriel'); await mod(p, 'recursos'); await p.click('#content [data-rd="dm1"], #content .kc[data-rd="dm1"]');
-    await btn(p, 'Bênção concedida').click();
-    await como(p, 'membro'); await mod(p, 'tarefas'); ok((await txt(p)).includes('Enviar os dados de pagamento'));
-    await mod(p, 'recursos'); await p.click('#content [data-rd="dm1"]'); await p.fill('#rd-pix', 'pix@exemplo.com'); await btn(p, 'Enviar para Gabriel').click();
-    await como(p, 'dionisio'); await mod(p, 'recursos'); await p.click('#content [data-rd="dm1"]'); ok(!(await txt(p)).includes('pix@exemplo.com'), 'Dionísio vê o pix');
-    await como(p, 'gabriel'); await mod(p, 'recursos'); await p.click('#content [data-rd="dm1"]'); ok((await txt(p)).includes('pix@exemplo.com'));
-    await btn(p, 'Registrar pagamento').click();
-    await mod(p, 'tarefas'); ok((await txt(p)).includes('Lançar na planilha de fluxo de caixa'));
-    await como(p, 'membro'); await mod(p, 'recursos'); await p.click('#content [data-rd="dm1"]'); ok((await btn(p, 'Recebido na missão').count()) === 0);
-    await p.fill('#rd-nota', 'NF 123'); await btn(p, 'Enviar a nota').click();
-    await como(p, 'gabriel'); await mod(p, 'recursos'); await p.click('#content [data-rd="dm1"]'); await btn(p, 'Recebido na missão').click();
-    ok((await p.locator('.tl li.done').count()) === 10);
-  });
-  await t('recursos sem erros de console', async () => ok(p.errs.length === 0, p.errs[0]));
-  await p.context().close();
-}
+const NOVO = { nome: 'Pessoa ' + TAG, email: TAG.toLowerCase() + '@exemplo.com' };
+let cred = null;
+await t('Cadastro público, liberação por Gabriel e primeiro acesso com troca de senha', async () => {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 900 } }); const p = await ctx.newPage();
+  await p.goto(BASE + '#cadastro');
+  await p.waitForSelector('#cd-nome');
+  await p.fill('#cd-nome', NOVO.nome); await p.fill('#cd-email', NOVO.email); await p.fill('#cd-tel', '(71) 99999-0000');
+  await p.selectOption('#cd-dia', 'd'); await p.fill('#cd-dv', 'Dúvida do cadastro ' + TAG);
+  await p.click('button[data-act=cadenviar]');
+  await espera(p, /Cadastro enviado/);
+  await mod(g, 'pessoas', 1);
+  await espera(g, new RegExp(NOVO.nome));
+  await g.waitForTimeout(1500);
+  await g.click(`#content [data-pp]:has-text("${NOVO.nome}")`);
+  await espera(g, new RegExp(NOVO.email));
+  await g.click('#content [data-act^="ppok:"]');
+  await espera(g, /Acesso pronto/);
+  cred = await g.evaluate(() => { const r = [...document.querySelectorAll('.qrow')].map((x) => x.innerText.split('\n')); return { e: r[0][1], s: r[1][1] }; });
+  await btn(g, 'credx');
+  await p.goto(BASE); await p.reload();
+  await p.fill('#lg-e', cred.e); await p.fill('#lg-s', cred.s); await p.click('button[data-act=entrar]');
+  await p.waitForSelector('#bottom button[data-mod]');
+  await p.click('[data-act="profile"]:visible'); await p.click('#content [data-act=pwedit]');
+  await p.fill('#pw-1', 'senha-nova-' + TAG); await p.fill('#pw-2', 'senha-nova-' + TAG);
+  await p.click('#content [data-act=pwsave]');
+  await espera(p, /Senha alterada/);
+  await p.click('#content [data-act=sair]');
+  await p.waitForSelector('#lg-e');
+  await p.fill('#lg-e', cred.e); await p.fill('#lg-s', 'senha-nova-' + TAG); await p.click('button[data-act=entrar]');
+  await p.waitForSelector('#bottom button[data-mod]');
+  await mod(p, 'catequese', 3);
+  await espera(p, new RegExp('Dúvida do cadastro ' + TAG));
+  await ctx.close();
+});
 
-await browser.close();
-console.log(`${pass} passaram, ${fails.length} falharam`);
-for (const f of fails) console.log(' ✗ ' + f);
-process.exit(fails.length ? 1 : 0);
+await t('Gabriel desativa o acesso e a pessoa não entra mais', async () => {
+  await mod(g, 'pessoas', 1);
+  await g.click(`#content [data-pp]:has-text("${NOVO.nome}")`);
+  await g.click('#content [data-act^="ppoff:"]'); await salvo(g);
+  const ctx = await b.newContext(); const p = await ctx.newPage();
+  await p.goto(BASE); await p.fill('#lg-e', cred.e); await p.fill('#lg-s', 'senha-nova-' + TAG); await p.click('button[data-act=entrar]');
+  await espera(p, /não está ativo/);
+  await ctx.close();
+});
+
+await t('Perfil: o membro edita os dados e envia uma foto', async () => {
+  await m.click('[data-act="profile"]:visible'); await btn(m, 'pfedit');
+  await m.fill('#pf-contato', '(71) 98888-' + TAG.slice(-4));
+  await btn(m, 'pfsave'); await espera(m, /Perfil salvo/);
+  await m.setInputFiles('#pf-photo', 'public/img/selo-64.png');
+  await m.waitForSelector('#content img.av.lg', { timeout: 20000 });
+});
+
+await t('Coro: Gabriel edita o texto do canto e envia o áudio; o coro ouve', async () => {
+  await mod(g, 'coro', 0);
+  await g.click('#content [data-co="0"]'); await btn(g, 'credit');
+  await g.fill('#ce-t', 'Texto do canto ' + TAG);
+  await g.setInputFiles('#content input[data-up^="audio:"]', 'tests/fixtures/audio.wav');
+  await espera(g, /Áudio enviado/, 30000);
+  await g.fill('#ce-t', 'Texto do canto ' + TAG);
+  await g.click('#content [data-act^="crupd:"]'); await salvo(g);
+  await mod(coro, 'coro', 0);
+  await coro.click('#content [data-co="0"]');
+  await espera(coro, new RegExp('Texto do canto ' + TAG));
+  await coro.waitForSelector('#content audio');
+});
+
+await t('Visão geral da administração mostra os números reais', async () => {
+  await mod(g, 'admin', 0);
+  await espera(g, /Pessoas com acesso/);
+  const tx = await texto(g);
+  assert(/Demandas em andamento/i.test(tx) && /Presença média/i.test(tx), 'faltam indicadores');
+});
+
+await t('Pessoas sem permissão não veem finanças nem pessoas', async () => {
+  const mods = await m.$$eval('#bottom button[data-mod]', (bs) => bs.map((x) => x.dataset.mod));
+  assert(!mods.includes('financas') && !mods.includes('pessoas') && !mods.includes('admin'), mods.join());
+  const n = await m.evaluate(async () => { const sb = window.supabase.createClient(window.__CFG.url, window.__CFG.key, { auth: { storageKey: 'missao-sessao' } }); const a = await sb.from('perfis').select('id'); const c = await sb.from('cadastros').select('id'); return a.data.length + ':' + c.data.length; });
+  assert(n === '1:0', n);
+});
+
+console.log(`\n${ok} ok, ${falhas} falhas`);
+if (erros.length) console.log('Erros de página:\n' + erros.join('\n'));
+writeFileSync('tests/tmp/ultimo-tag.txt', TAG);
+await b.close();
+process.exit(falhas ? 1 : 0);

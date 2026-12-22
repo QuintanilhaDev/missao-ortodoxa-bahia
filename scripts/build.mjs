@@ -1,7 +1,6 @@
-// Monta o site publicado (pasta out): páginas, scripts, arquivos e a agenda .ics da catequese.
+// Monta o site publicado (pasta out): páginas, scripts e arquivos.
 import { cpSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import vm from 'node:vm';
 
 const root = join(import.meta.dirname, '..');
 const out = join(root, 'out');
@@ -10,16 +9,10 @@ mkdirSync(join(out, 'js'), { recursive: true });
 
 cpSync(join(root, 'public'), out, { recursive: true });
 cpSync(join(root, 'site', 'index.html'), join(out, 'index.html'));
-for (const f of ['lcd.js', 'fol.js', 'ev.js']) cpSync(join(root, 'site', 'js', f), join(out, 'js', f));
+for (const f of ['lcd.js', 'fol.js', 'ev.js', 'config.js']) cpSync(join(root, 'site', 'js', f), join(out, 'js', f));
+cpSync(join(root, 'node_modules', '@supabase', 'supabase-js', 'dist', 'umd', 'supabase.js'), join(out, 'js', 'supabase.js'));
 const src = join(root, 'site', 'js', 'src');
 writeFileSync(join(out, 'js', 'app.js'), readdirSync(src).sort().map((f) => readFileSync(join(src, f), 'utf8')).join('\n'));
-
-// Agenda: os mesmos encontros e links de reunião que o app mostra.
-const ctx = { window: {}, globalThis: {} };
-ctx.window = ctx;
-vm.runInNewContext(readFileSync(join(root, 'site', 'js', 'ev.js'), 'utf8'), ctx);
-const { __EV: ev, __AG: ag } = ctx;
-for (const t of ['', 's', 'd']) writeFileSync(join(out, ag.file(t)), ag.ics(ev, t));
 
 writeFileSync(join(out, 'manifest.webmanifest'), JSON.stringify({
   name: 'Missão Ortodoxa da Bahia', short_name: 'Missão', lang: 'pt-BR', start_url: './', scope: './', display: 'standalone',

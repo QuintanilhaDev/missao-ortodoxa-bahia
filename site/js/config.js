@@ -1,0 +1,2 @@
+/* Endereço do banco e chave pública (anon). A chave é pública por natureza: o acesso aos dados é controlado pelas regras do banco. */
+window.__CFG={url:'https://aeuxlwwqsucfvjjzhiut.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFldXhsd3dxc3VjZnZqanpoaXV0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc5MTUyNTYsImV4cCI6MjExMzQ5MTI1Nn0.kAdPTsq1-CG-Jcvjkel1jiuj3MK_FIdquS8qUF_5zao'};

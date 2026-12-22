@@ -1,7 +1,8 @@
   /* Agenda da catequese no Google Calendar: assinatura (atualiza sozinha) ou arquivo .ics. */
+  /* A assinatura aponta para a agenda gerada pelo servidor a partir dos encontros cadastrados; o .ics é gerado aqui. */
   function gcalCard(adm){
-    var base=location.href.split('#')[0].split('?')[0].replace(/[^/]*$/,''),t=adm?'':myDay(),f=AG.file(t),abs=base+f;
-    return '<div class="kt" data-gcal="1"><span class="k-lbl">Agenda da catequese</span><b>Importar para o Google Calendar</b><span class="ev-sub">Cada encontro vai com o tema, o horário e o link da reunião. Assinando, a agenda se atualiza sozinha.</span><div class="row2"><a class="btn sm primary" href="https://calendar.google.com/calendar/render?cid='+encodeURIComponent(abs.replace(/^https?:/,'webcal:'))+'" target="_blank" rel="noopener">Assinar no Google Calendar</a><a class="btn sm" href="'+f+'" download>Baixar arquivo .ics</a></div>'+(adm?'<span class="ev-sub">Só uma turma: <a href="'+AG.file('s')+'" download>sábado 14h</a> · <a href="'+AG.file('d')+'" download>domingo 18h</a></span>':'<span class="ev-sub">'+DL(t)+', o horário do seu cadastro.</span>')+'</div>';
+    var t=adm?'':myDay(),abs=AGENDA_URL+(t?'?t='+t:'');
+    return '<div class="kt" data-gcal="1"><span class="k-lbl">Agenda da catequese</span><b>Importar para o Google Calendar</b><span class="ev-sub">Cada encontro vai com o tema, o horário e o link da reunião. Assinando, a agenda se atualiza sozinha.</span><div class="row2"><a class="btn sm primary" href="https://calendar.google.com/calendar/render?cid='+encodeURIComponent(abs.replace(/^https?:/,'webcal:'))+'" target="_blank" rel="noopener">Assinar no Google Calendar</a><button class="btn sm" type="button" data-ics="'+t+'">Baixar arquivo .ics</button></div>'+(adm?'<span class="ev-sub">Só uma turma: <button class="link" type="button" data-ics="s">sábado 14h</button> · <button class="link" type="button" data-ics="d">domingo 18h</button></span>':'<span class="ev-sub">'+DL(t)+', o horário do seu cadastro.</span>')+'</div>';
   }
   var CUSTOM={
     painel:function(a,L){
@@ -9,23 +10,22 @@
       if(r==='membro'||r==='catec'||r==='coro'){
         var mh='<div class="kbar"><div class="kleft"><img class="logo" src="'+LOGO+'" alt="Brasão da missão" width="32" height="32"></div><button class="kav" type="button" data-act="profile" aria-label="Abrir meu perfil">'+(S.photo[pfKey(r)]?'<img class="kimg" src="'+S.photo[pfKey(r)]+'" alt="">':esc(pfOf(r).nome.charAt(0)))+'</button></div>';
         mh+='<div class="khead"><div><div class="kgreet">'+esc(pfOf(r).nome.split(' ')[0])+'</div><h3>Cronograma</h3></div><button class="link" type="button" data-mod="cronograma">Ver tudo</button></div>';
-        var ml=EV.filter(function(z){return z.ty==='lit'&&z.d>=TODAY})[0],mc=EV.filter(function(z){return z.ty==='cat'&&upc(z)})[0],mf=LC.filter(function(z){return z.d===TODAY})[0];
+        var ml=EV.filter(function(z){return z.ty==='lit'&&z.d>=TODAY}).sort(byD)[0],mc=EV.filter(function(z){return z.ty==='cat'&&upc(z)}).sort(byD)[0],mf=LC.filter(function(z){return z.d===TODAY})[0];
+        if(t.length)mh+='<div class="kc k1"><span class="k-tag">Para fazer</span><div class="k-t">'+t[0].t+'</div><div class="k-m">'+t[0].m+'</div><button class="k-go" type="button" '+tgt(t[0])+'>'+t[0].b+'</button></div>';
         if(ml)mh+=evHero(ml,false);
         if(mc&&r!=='coro')mh+=evTile(mc,false,true);
         if(mf)mh+='<div class="kt" data-lc="'+mf.d+'" role="button" tabindex="0"><span class="k-lbl">Hoje no calendário litúrgico</span><b>'+esc(mf.n)+'</b><span class="ev-sub">'+mf.rd+'</span><span class="chip">'+FL[mf.f]+'</span></div>';
         return mh;
       }
       var h='<div class="kbar"><div class="kleft"><img class="logo" src="'+LOGO+'" alt="Brasão da missão" width="32" height="32"><button class="kpill" type="button" data-act="rdnew"><i aria-hidden="true">+</i>Nova demanda</button></div><button class="kav" type="button" data-act="profile" aria-label="Abrir meu perfil">'+(S.photo[pfKey(r)]?'<img class="kimg" src="'+S.photo[pfKey(r)]+'" alt="">':esc(pfOf(r).nome.charAt(0)))+'</button></div>';
-      h+='<div class="khead"><div><div class="kgreet">'+({padre:'A bênção, padre',gabriel:'Olá, Gabriel',dionisio:'Olá, Dionísio'}[r]||'Olá')+'</div><h3>Para fazer'+(t.length?'<span class="kcount">'+t.length+'</span>':'')+'</h3></div><button class="link" type="button" data-mod="tarefas">Ver todas</button></div>';
+      h+='<div class="khead"><div><div class="kgreet">'+(r==='padre'?'A bênção, padre':'Olá, '+esc(pfOf(r).nome.split(' ')[0]))+'</div><h3>Para fazer'+(t.length?'<span class="kcount">'+t.length+'</span>':'')+'</h3></div><button class="link" type="button" data-mod="tarefas">Ver todas</button></div>';
       if(t.length){
         h+='<div class="kc k1"><span class="k-tag">Fazer agora</span><div class="k-t">'+t[0].t+'</div><div class="k-m">'+t[0].m+'</div><button class="k-go" type="button" '+tgt(t[0])+'>'+t[0].b+'</button></div>';
         t.slice(1,3).forEach(function(x,i,arr){h+='<button class="kc st k'+(i+2)+(i<arr.length-1?' ov':'')+'" type="button" '+tgt(x)+'><span class="k-st"><b>'+x.t+'</b><span>'+x.m+'</span></span><span class="k-circ" aria-hidden="true">↗</span></button>'});
       }else h+='<div class="kc k3 st"><span class="k-st"><b>Nada para fazer agora</b></span></div>';
-      var people=18+(goes('lit')?1:0);
-      var nl=EV.filter(function(z){return z.ty==='lit'&&z.d>=TODAY})[0];
-      h+=(nl?evTile(nl,false,true):'')+(isAdm()?'<div class="kt"><span class="k-lbl">Ágape · dom 13/12</span><span class="k-num">'+people+'</span><span class="k-sub">pessoas prováveis</span><button class="k-sm" type="button" data-act="agopen:ag">Ver itens</button></div>':'');
-
-      if(r==='membro')h+='<div class="kt"><span class="k-lbl">Minhas demandas</span>'+(function(){var z=dms().filter(function(x){return x.by==='membro'})[0];return z?'<b>'+z.n+'</b><span class="k-sub">'+dstat(z)+'</span>':'<b>Nenhuma demanda</b>'})()+'</div>';
+      var nl=EV.filter(function(z){return z.ty==='lit'&&z.d>=TODAY}).sort(byD)[0],na=EV.filter(function(z){return z.ty==='agape'&&z.d>=TODAY}).sort(byD)[0];
+      h+=(nl?evTile(nl,false,true):'')+(isAdm()&&na?'<div class="kt"><span class="k-lbl">Ágape · '+dlab(na.d)+'</span><span class="k-num">'+provaveis(na)+'</span><span class="k-sub">pessoas prováveis</span><button class="k-sm" type="button" data-act="agopen:'+na.id+'">Ver itens</button></div>':'');
+      if(!admin())h+='<div class="kt"><span class="k-lbl">Minhas demandas</span>'+(function(){var z=dms().filter(function(x){return x.by===S.uid})[0];return z?'<b>'+esc(z.n)+'</b><span class="k-sub">'+dstat(z)+'</span>':'<b>Nenhuma demanda</b>'})()+'</div>';
 
       return h;
     },
@@ -34,9 +34,12 @@
       if(S.cato){
         var o=S.cats.filter(function(z){return z.id===S.cato})[0];
         if(!o)return h;
-        return h+'<button class="btn sm" type="button" data-act="catback">‹ Voltar</button><div class="kt pfh">'+avatar(o,o.id,'lg')+'<b>'+esc(o.nome)+'</b><span class="ev-sub">'+o.etapa+'</span><div class="tags"><span class="chip">'+o.status+'</span></div></div><div class="kt"><span class="k-lbl">Ficha do cadastro</span>'+infoRows(o,true)+'</div><div class="kt"><span class="k-lbl">Catequeses</span><div class="tags">'+cqOf(o).map(function(n){return '<span class="chip">'+n+'</span>'}).join('')+'</div></div>';
+        var cq=cqOf(o);
+        return h+'<button class="btn sm" type="button" data-act="catback">‹ Voltar</button><div class="kt pfh">'+avatar(o,o.id,'lg')+'<b>'+esc(o.nome)+'</b><span class="ev-sub">'+esc(o.etapa||'')+'</span>'+(o.status?'<div class="tags"><span class="chip">'+esc(o.status)+'</span></div>':'')+'</div><div class="kt"><span class="k-lbl">Ficha do cadastro</span>'+infoRows(o,true)+'</div><div class="kt fm"><span class="k-lbl">Etapa</span><select id="cat-etapa">'+ETAPAS.map(function(x){return '<option'+(x===o.etapa?' selected':'')+'>'+x+'</option>'}).join('')+'</select><button class="btn sm" type="button" data-act="etapa:'+o.id+'">Salvar etapa</button></div>'+msgBox()+'<div class="kt"><span class="k-lbl">Catequeses em que esteve presente · '+cq.length+'</span>'+(cq.length?'<div class="tags">'+cq.map(function(n){return '<span class="chip">'+esc(n)+'</span>'}).join('')+'</div>':'<span class="ev-sub">Nenhuma presença registrada.</span>')+'</div>';
       }
-      return h+S.cats.map(function(o){return '<div class="kt" data-cat="'+o.id+'" role="button" tabindex="0"><span class="k-lbl">'+o.etapa+'</span><b>'+esc(o.nome)+'</b><div class="tags"><span class="chip">'+o.status+'</span><span class="chip">'+esc(o.trad)+'</span></div><span class="ev-sub">No catecumenato desde '+fmtD(o.entrada)+'</span></div>'}).join('')+'<div class="hint">Toque numa pessoa para ver a ficha do cadastro.</div>';
+      if(!S.cats.length)return h+'<div class="card empty">Nenhum catecúmeno ainda. Quando Gabriel libera um cadastro, a pessoa aparece aqui.</div>';
+      return h+S.cats.map(function(o){return '<div class="kt" data-cat="'+o.id+'" role="button" tabindex="0"><span class="k-lbl">'+esc(o.etapa||'Sem etapa')+'</span><b>'+esc(o.nome)+'</b><div class="tags">'+(o.status?'<span class="chip">'+esc(o.status)+'</span>':'')+(o.trad?'<span class="chip">'+esc(o.trad)+'</span>':'')+'<span class="chip">'+(o.dia==='d'?'Domingo 18h':'Sábado 14h')+'</span></div><span class="ev-sub">No catecumenato desde '+fmtD(o.entrada)+'</span></div>'}).join('')+'<div class="hint">Toque numa pessoa para ver a ficha do cadastro.</div>';
+
     },
     folheto:function(a,L){
       var h=tag(L);
@@ -47,10 +50,16 @@
     repertorio:function(a,L){
       var adm=L==='E',h=tag(L),back='<button class="btn sm" type="button" data-act="crback">‹ Voltar</button>';
       if(S.cro!==null&&S.cro!==undefined&&S.cro!=='__new'){
-        var i=+S.cro,n=SONGS[i];
-        h+=back+'<div class="kt"><span class="k-lbl">Canto '+(i+1)+' de '+SONGS.length+(MOM[n]?' · '+MOM[n]:'')+'</span><b>'+n+'</b></div>';
+        var i=+S.cro,c=S.cant[i];if(!c)return h+back;var n=c.n;
+        if(S.crEdit&&adm){
+          return h+back+'<div class="kt fm"><b>Editar canto</b><span class="k-lbl">Nome</span><input id="ce-n" type="text" value="'+esc(n)+'"><span class="k-lbl">Momento da Liturgia</span><input id="ce-m" type="text" value="'+esc(c.mom)+'" placeholder="Ex.: Grande Entrada"><span class="k-lbl">Posição na Liturgia</span><input id="ce-o" type="number" min="1" value="'+(i+1)+'"><span class="k-lbl">Texto</span><textarea id="ce-t" rows="8">'+esc(c.txt)+'</textarea></div>'+
+            '<div class="k-sec">Variações</div>'+c.vars.map(function(v){return '<div class="kt fm"><b>'+esc(v.t)+' · '+esc(v.l)+'</b><span class="k-lbl">Partitura (PDF ou imagem)'+(v.part?' · enviada':'')+'</span><input type="file" accept="application/pdf,image/*" data-up="part:'+c.id+':'+v.id+'"><span class="k-lbl">Áudio'+(v.audio?' · enviado':'')+'</span><input type="file" accept="audio/*" data-up="audio:'+c.id+':'+v.id+'">'+(c.vars.length>1?'<button class="btn sm" type="button" data-act="crvdel:'+c.id+':'+v.id+'">Remover variação</button>':'')+'</div>'}).join('')+
+            '<div class="kt fm"><b>Nova variação</b><span class="k-lbl">Nome</span><input id="cv-t" type="text" placeholder="Versão '+(c.vars.length+1)+'"><span class="k-lbl">Idioma</span><select id="cv-l"><option>Português</option><option>Grego</option><option>Árabe</option><option>Eslavônico</option><option>Outro</option></select><button class="btn sm" type="button" data-act="crvadd:'+c.id+'">Adicionar variação</button></div>'+msgBox()+
+            '<div class="row2"><button class="btn primary" type="button" data-act="crupd:'+c.id+'">Salvar</button><button class="btn" type="button" data-act="crx">Cancelar</button><button class="btn" type="button" data-act="crdel:'+c.id+'">Excluir canto</button></div>';
+        }
+        h+=back+'<div class="kt"><span class="k-lbl">Canto '+(i+1)+' de '+SONGS.length+(MOM[n]?' · '+esc(MOM[n]):'')+'</span><b>'+esc(n)+'</b>'+(adm?'<button class="btn sm" type="button" data-act="credit">Editar canto</button>':'')+'</div>';
         h+='<div class="kt"><span class="k-lbl">Texto</span><div style="font-size:1.05rem;line-height:1.5">'+(TEXT[n]||'<span class="ev-sub">Texto ainda não cadastrado.</span>')+'</div></div>';
-        h+='<div class="k-sec">Variações</div>'+varsOf(i).map(function(v){return '<div class="kt"><b>'+v.t+'</b><span class="chip">'+v.l+'</span><div class="row2"><button class="k-sm n" type="button">Partitura</button><button class="k-sm n" type="button">Áudio</button></div></div>'}).join('');
+        h+='<div class="k-sec">Variações</div>'+varsOf(i).map(function(v){return '<div class="kt"><b>'+esc(v.t)+'</b><span class="chip">'+esc(v.l)+'</span><div class="row2">'+(v.part?'<a class="k-sm n" href="'+esc(v.part)+'" target="_blank" rel="noopener">Partitura</a>':'<span class="k-sm">Sem partitura</span>')+(v.audio?'<a class="k-sm n" href="'+esc(v.audio)+'" target="_blank" rel="noopener">Áudio</a>':'<span class="k-sm">Sem áudio</span>')+'</div>'+(v.audio?'<audio controls preload="none" src="'+esc(v.audio)+'" style="width:100%;margin-top:10px"></audio>':'')+'</div>'}).join('');
         return h+'<button class="btn primary" type="button" data-act="crread:'+i+'">Abrir no modo leitura</button>';
       }
       if(S.cro==='__new'&&adm)return h+back+'<div class="kt fm"><b>Novo canto</b><span class="k-lbl">Nome do canto</span><input id="cr-n" type="text"><span class="k-lbl">Idioma da primeira variação</span><select id="cr-l"><option>Português</option><option>Grego</option><option>Outro</option></select><span class="ev-sub">Entra no fim da lista. Ajuste a ordem da Liturgia depois.</span></div><div class="row2"><button class="btn primary" type="button" data-act="crsave">Salvar</button><button class="btn" type="button" data-act="crback">Cancelar</button></div>';
@@ -61,15 +70,15 @@
       SONGS.forEach(function(n,i){
         if(q&&n.toLowerCase().indexOf(q)<0)return;shown++;
         var vs=varsOf(i);
-        h+='<div class="kt" data-co="'+i+'" role="button" tabindex="0"><span class="k-lbl">Canto '+(i+1)+(MOM[n]?' · '+MOM[n]:'')+'</span><b>'+n+'</b><div class="tags">'+vs.map(function(v){return '<span class="chip">'+v.l+'</span>'}).join('')+'</div></div>';
+        h+='<div class="kt" data-co="'+i+'" role="button" tabindex="0"><span class="k-lbl">Canto '+(i+1)+(MOM[n]?' · '+esc(MOM[n]):'')+'</span><b>'+esc(n)+'</b><div class="tags">'+vs.map(function(v){return '<span class="chip">'+esc(v.l)+'</span>'}).join('')+'</div></div>';
       });
       if(!shown)h+='<div class="card empty">Nenhum canto com esse nome.</div>';
       return h+'<div class="hint">Os cantos seguem a ordem da Divina Liturgia. Toque num canto para ver o texto, a partitura e o áudio.</div>';
     },
     impressao:function(a,L){
       var h=tag(L);
-      h+='<div class="kc k1"><span class="k-tag">Sugestão</span><div class="k-t">Caderno da Liturgia</div><div class="k-line">Todos os cantos, na ordem, num só PDF.</div><button class="k-sm n" type="button">Baixar caderno</button></div>';
-      h+='<div class="k-sec">PDF por canto</div>'+SONGS.map(function(n,i){return '<div class="kt"><span class="k-lbl">Canto '+(i+1)+'</span><b>'+n+'</b><button class="k-sm n" type="button">Baixar PDF</button></div>'}).join('');
+      h+='<div class="kc k1"><span class="k-tag">Caderno da Liturgia</span><div class="k-t">Todos os cantos, na ordem</div><div class="k-line">Abre a impressão. Escolha “Salvar como PDF” para guardar o arquivo.</div><button class="k-sm n" type="button" data-print="all">Imprimir caderno</button></div>';
+      h+='<div class="k-sec">Por canto</div>'+SONGS.map(function(n,i){return '<div class="kt"><span class="k-lbl">Canto '+(i+1)+'</span><b>'+esc(n)+'</b><button class="k-sm n" type="button" data-print="'+i+'">Imprimir ou salvar PDF</button></div>'}).join('');
       return h;
     },
     custos:function(a,L){
@@ -79,7 +88,8 @@
       h+='<div class="kc k1"><span class="k-tag">Total mensal previsto</span><div class="k-t">'+fmtR(tot)+'</div><div class="k-line">'+S.cf.length+' custos fixos. O fluxo de caixa fica na planilha, fora do sistema.</div></div>';
       h+='<button class="btn primary" type="button" data-act="ffnew:cf">+ Novo custo</button>';
       S.cf.slice().sort(function(p,q){return q.pr-p.pr}).forEach(function(x){h+='<div class="kt" data-ff="cf:'+x.id+'" role="button" tabindex="0"><span class="k-lbl">Prioridade '+x.pr+' de 10</span><b>'+esc(x.n)+'</b><span class="chip">'+fmtR(x.v)+'</span>'+(x.u?'<span class="ev-sub">'+esc(x.u)+'</span>':'')+'</div>'});
-      return h+'<div class="hint">Valores de exemplo. Toque num custo para editar.</div>';
+      if(!S.cf.length)h+='<div class="card empty">Nenhum custo fixo cadastrado.</div>';
+      return h+'<div class="hint">Toque num custo para editar.</div>';
     },
     prior:function(a,L){
       var h=tag(L),f=S.ff&&S.ff.k==='pc'?S.ff:null;
@@ -89,44 +99,46 @@
       if(nx)h+='<div class="kc k1"><span class="k-tag">Próxima prioridade</span><div class="k-t">'+esc(nx.n)+'</div><div class="k-line">'+fmtR(nx.v)+' · prioridade '+nx.pr+' de 10</div><button class="k-sm n" type="button" data-act="pcdem:'+nx.id+'">Transformar em demanda</button></div>';
       h+='<button class="btn primary" type="button" data-act="ffnew:pc">+ Novo item</button>';
       items.filter(function(x){return x!==nx}).forEach(function(x){var st=pcst(x);h+='<div class="kt" data-ff="pc:'+x.id+'" role="button" tabindex="0"><span class="k-lbl">Prioridade '+x.pr+' de 10</span><b>'+esc(x.n)+'</b><div class="tags"><span class="chip">'+fmtR(x.v)+'</span><span class="chip'+(st==='Sem demanda'?'':' hi')+'">'+st+'</span></div></div>'});
-      return h+'<div class="hint">Valores de exemplo. O status acompanha a demanda em Recursos: Pesquisando, Processando ou Pago.</div>';
+      if(!S.pc.length)h+='<div class="card empty">Nenhum item cadastrado.</div>';
+      return h+'<div class="hint">O status acompanha a demanda em Recursos: Pesquisando, Processando ou Pago.</div>';
+
     },
     formcad:function(a,L){
-      var h=tag(L),back='<button class="btn sm" type="button" data-act="cadback">‹ Voltar</button>';
-      if(S.cad)return h+back+'<div class="kt fm"><b>Cadastro (visão de quem se cadastra)</b><span class="k-lbl">Nome completo</span><input id="cd-nome" type="text"><span class="k-lbl">E-mail</span><input id="cd-email" type="text"><span class="k-lbl">Data de nascimento</span><input id="cd-nasc" type="date" max="'+TODAY+'"><span class="k-lbl">Telefone</span><input id="cd-tel" type="text"><span class="k-lbl">Cidade</span><input id="cd-local" type="text"><span class="k-lbl">Tradição prévia</span><select id="cd-trad">'+PTR.map(function(x){return '<option>'+x+'</option>'}).join('')+'</select><span class="k-lbl">Objetivo</span><select id="cd-obj">'+PST.map(function(x){return '<option>'+x+'</option>'}).join('')+'</select><span class="k-lbl">Dia da catequese</span><select id="cd-dia"><option value="s">Sábado 14h</option><option value="d">Domingo 18h</option></select><span class="k-lbl">Dúvidas</span><textarea id="cd-dv" placeholder="Opcional"></textarea></div><button class="btn primary wide" type="button" data-act="cadsend">Enviar cadastro</button>';
-      h+='<div class="kc k1"><span class="k-tag">Link público</span><div class="k-t">missao.exemplo.com.br/cadastro</div><div class="k-line">Para quem quer participar. Gabriel libera o acesso depois.</div><button class="k-sm n" type="button">Copiar link</button></div>';
+      var h=tag(L),u=location.href.split('#')[0]+'#cadastro';
+      h+='<div class="kc k1"><span class="k-tag">Link público</span><div class="k-t" style="word-break:break-all">'+esc(u.replace(/^https?:\/\//,''))+'</div><div class="k-line">Para quem quer participar. Gabriel libera o acesso depois.</div><div class="row2"><button class="k-sm n" type="button" data-copy="'+esc(u)+'">Copiar link</button><a class="k-sm n" href="'+esc(u)+'" target="_blank" rel="noopener">Abrir o formulário</a></div></div>';
       h+='<div class="kt"><span class="k-lbl">O que a pessoa preenche</span>'+qrow('Dados','Nome completo, e-mail, data de nascimento, telefone e cidade')+qrow('Catequese','Tradição prévia, objetivo, dúvidas')+qrow('Dia da catequese','Sábado 14h ou domingo 18h')+'</div>';
-      h+='<button class="btn" type="button" data-act="cadnew">Simular um cadastro</button>';
+      var n=S.cads.filter(function(z){return z.situacao==='pend'}).length;
+      if(n)h+='<button class="btn" type="button" data-go="pessoas:1">'+n+(n>1?' cadastros aguardando liberação':' cadastro aguardando liberação')+'</button>';
       return h+'<div class="hint">Cada cadastro novo aguarda liberação em Pessoas e perfis. Cada dúvida vira um item na Catequese quando o acesso é liberado.</div>';
     },
     pessoas:function(a,L){
-      var h=tag(L),g=S.role==='gabriel',back='<button class="btn sm" type="button" data-act="ppback">‹ Voltar</button>',list=people();
+      var h=tag(L),g=S.role==='gabriel'||S.role==='padre',back='<button class="btn sm" type="button" data-act="ppback">‹ Voltar</button>',list=people();
+      if(S.cred)return h+credCard(S.cred);
+      if(S.novaConta&&g)return h+back+'<div class="kt fm"><b>Nova conta</b><span class="k-lbl">Nome</span><input id="nc-n" type="text" autocomplete="off"><span class="k-lbl">E-mail (é o login)</span><input id="nc-e" type="email" autocomplete="off"><span class="k-lbl">Perfil</span><select id="nc-p">'+PERF.map(function(p){return '<option value="'+p+'">'+PAP[p]+'</option>'}).join('')+'</select><span class="k-lbl">Horário da catequese</span><select id="nc-d"><option value="s">Sábado 14h</option><option value="d">Domingo 18h</option></select><span class="ev-sub">O sistema gera uma senha provisória. A pessoa troca no perfil depois de entrar.</span></div>'+msgBox()+'<div class="row2"><button class="btn primary" type="button" data-act="ncsave">Criar conta</button><button class="btn" type="button" data-act="ppback">Cancelar</button></div>';
       if(S.psel){
         var o=list.filter(function(z){return z.id===S.psel})[0];
-        if(!o)return h;
+        if(!o)return h+back;
         h+=back+'<div class="kt pfh">'+avatar(o,o.id,'lg')+'<b>'+esc(o.nome)+'</b><div class="tags"><span class="chip'+(o.acesso==='pend'?' hi':'')+'">'+acL(o.acesso)+'</span></div></div>';
-        var rows=o.cat?infoRows(o.cat,true):qrow('E-mail',esc(o.email))+qrow('Contato',esc(o.contato))+qrow('Local',esc(o.local))+(o.pend?qrow('Nascimento',o.pend.nasc?fmtD(o.pend.nasc)+' · '+ageOf(o.pend.nasc)+' anos':'—')+qrow('Tradição prévia',esc(o.pend.trad))+qrow('Objetivo',o.pend.status)+qrow('Dia da catequese',o.pend.dia==='s'?'Sábado 14h':'Domingo 18h')+(o.pend.dv?qrow('Dúvida',esc(o.pend.dv)):''):'');
+        var rows=o.cat?infoRows(o.cat,true):qrow('E-mail',esc(o.email))+qrow('Contato',esc(o.contato))+qrow('Local',esc(o.local))+(o.pend?qrow('Nascimento',o.pend.nasc?fmtD(o.pend.nasc)+' · '+ageOf(o.pend.nasc)+' anos':'—')+qrow('Tradição prévia',esc(o.pend.trad))+qrow('Objetivo',esc(o.pend.status))+qrow('Dia da catequese',o.pend.dia==='d'?'Domingo 18h':'Sábado 14h')+(o.pend.dv?qrow('Dúvida',esc(o.pend.dv)):'')+qrow('Enviado em',fmtD(String(o.pend.criado_em).slice(0,10))):'');
         h+='<div class="kt"><span class="k-lbl">Cadastro</span>'+rows+'</div>';
-        var fixed=o.id.indexOf('r:')===0&&(o.perfis[0]==='Padre'||o.perfis[0]==='Gestão');
-        h+='<div class="kt"><span class="k-lbl">Perfis</span>'+(fixed||!g?'<div class="tags">'+(o.perfis.length?o.perfis.map(function(x){return '<span class="chip">'+x+'</span>'}).join(''):'<span class="ev-sub">Nenhum perfil ainda.</span>')+'</div>':'<div class="fchips" role="group">'+PERF.map(function(x){var on=o.perfis.indexOf(x)>=0;return '<button type="button" class="fc'+(on?' on':'')+'" data-act="pper:'+o.id+':'+x+'" aria-pressed="'+on+'">'+x+'</button>'}).join('')+'</div>')+'</div>';
-        if(!fixed){
-          if(g){
-            if(o.acesso==='pend')h+='<div class="kc k1"><span class="k-tag">Sua vez</span><div class="k-t">Liberar o acesso</div><div class="k-line">Atribua os perfis e libere as credenciais.</div><button class="k-sm n" type="button" data-act="ppok:'+o.id+'">Liberar acesso</button></div>';
-            else if(o.acesso==='ativo')h+='<button class="btn" type="button" data-act="ppoff:'+o.id+'">Desativar acesso</button>';
-            else h+='<button class="btn" type="button" data-act="ppon:'+o.id+'">Reativar acesso</button>';
-          }else h+='<div class="hint">Quem atribui perfis e libera o acesso é o Gabriel.</div>';
-        }
+        var self=o.id===S.uid,cur=o.pend?(S.ppap||(o.pend.dia?'catec':'membro')):o.papel;
+        h+='<div class="kt"><span class="k-lbl">Perfil</span>'+(!g||self?'<div class="tags"><span class="chip">'+(o.perfis[0]||'Nenhum perfil ainda')+'</span></div>':'<div class="fchips" role="group">'+PERF.map(function(x){var on=cur===x;return '<button type="button" class="fc'+(on?' on':'')+'" data-act="pper:'+o.id+':'+x+'" aria-pressed="'+on+'">'+PAP[x]+'</button>'}).join('')+'</div>'+(o.pend?'':'<span class="ev-sub">O perfil define o que a pessoa vê e pode fazer.</span>'))+'</div>'+msgBox();
+        if(g&&!self){
+          if(o.acesso==='pend')h+='<div class="kc k1"><span class="k-tag">Sua vez</span><div class="k-t">Liberar o acesso</div><div class="k-line">Escolha o perfil acima e libere. O sistema cria a conta com uma senha provisória para você enviar à pessoa.</div><div class="row2"><button class="k-sm n" type="button" data-act="ppok:'+o.id+'">Liberar acesso</button><button class="k-sm n" type="button" data-act="pprec:'+o.id+'">Recusar cadastro</button></div></div>';
+          else{h+='<div class="row2"><button class="btn" type="button" data-act="ppsenha:'+o.id+'">Gerar nova senha</button>'+(o.acesso==='ativo'?'<button class="btn" type="button" data-act="ppoff:'+o.id+'">Desativar acesso</button>':'<button class="btn" type="button" data-act="ppon:'+o.id+'">Reativar acesso</button>')+'</div>'}
+        }else if(!g)h+='<div class="hint">Quem atribui perfis e libera o acesso é o Gabriel.</div>';
         return h;
       }
+      if(g)h+='<button class="btn primary" type="button" data-act="ncnew">+ Nova conta</button>';
       var pd=list.filter(function(z){return z.acesso==='pend'}),ot=list.filter(function(z){return z.acesso!=='pend'});
-      function row(o){return '<div class="kt" data-pp="'+o.id+'" role="button" tabindex="0"><span class="k-lbl">'+(o.perfis.length?o.perfis.join(' · '):'Sem perfil')+'</span><b>'+esc(o.nome)+'</b><span class="chip'+(o.acesso==='pend'?' hi':'')+'">'+acL(o.acesso)+'</span></div>'}
+      function row(o){return '<div class="kt" data-pp="'+o.id+'" role="button" tabindex="0"><span class="k-lbl">'+(o.perfis.length?o.perfis.join(' · '):'Cadastro novo')+'</span><b>'+esc(o.nome)+'</b><span class="chip'+(o.acesso==='pend'?' hi':'')+'">'+acL(o.acesso)+'</span></div>'}
       if(pd.length)h+='<div class="k-sec">Aguardando liberação · '+pd.length+'</div>'+pd.map(row).join('');
       h+='<div class="k-sec">Todas as pessoas · '+ot.length+'</div>'+ot.map(row).join('');
-      return h+'<div class="hint">Toque numa pessoa para ver o cadastro, os perfis e o acesso.</div>';
+      return h+'<div class="hint">Toque numa pessoa para ver o cadastro, o perfil e o acesso.</div>';
     },
     proximas:function(a,L){
       var adm=L==='E',up=EV.filter(function(z){return z.ty==='cat'&&z.hs&&upc(z)}).sort(function(p,q){return p.d<q.d?-1:1}),h=tag(L);
-      if(adm)h+='<button class="btn primary" type="button" data-act="evnew">+ Nova aula</button>';
+      if(adm)h+='<button class="btn primary" type="button" data-act="evnew:cat">+ Nova aula</button>';
       var urgent=!adm&&up[0]&&S.link[up[0].id]==='on'&&!S.pres[up[0].id];
       if(up[0]&&urgent)h+=presBlock(up[0],adm);
       if(up[0])h+=evHero(up[0],adm);
@@ -136,23 +148,26 @@
       return h+(up.length?'':'<div class="card empty">Nenhuma aula marcada.</div>')+'<div class="hint">O mesmo tema nos dois horários. Você vê o link do horário que escolheu no cadastro.</div>';
     },
     historico:function(a,L){
-      var adm=L==='E',ABS={cq0307:1,cq0425:1,cq0627:1,cq0912:1},past=EV.filter(function(z){return z.ty==='cat'&&z.d<TODAY}).sort(function(p,q){return p.d<q.d?1:-1}),h=tag(L);
+      var adm=L==='E',past=EV.filter(function(z){return z.ty==='cat'&&!upc(z)}).sort(function(p,q){return p.d<q.d?1:-1}),h=tag(L);
       var l=S.allTemas?past:past.slice(0,6);
       h+=l.map(function(z){
-        var st=adm?'<span class="ev-sub">11 presentes</span>':'<span class="chip">'+(ABS[z.id]?'Ausente':'Presente')+'</span>';
-        return '<div class="kt" data-ev="'+z.id+'" role="button" tabindex="0"><span class="k-lbl">'+dlab(z.d)+'</span><b>'+z.n+'</b>'+(z.ds?'<span class="ev-sub">'+z.ds+'</span>':'')+st+'</div>'}).join('');
+        var mt=S.mats[z.id]||{},pc=presC(z.id),st=adm?'<span class="ev-sub">'+pc+(pc===1?' presente':' presentes')+(mt.video?' · gravação enviada':'')+'</span>':'<span class="chip">'+(S.pres[z.id]?'Presente':'Ausente')+'</span>';
+        return '<div class="kt" data-ev="'+z.id+'" role="button" tabindex="0"><span class="k-lbl">'+dlab(z.d)+'</span><b>'+esc(z.n)+'</b>'+(z.ds?'<span class="ev-sub">'+esc(z.ds)+'</span>':'')+st+'</div>'}).join('');
+      if(!past.length)h+='<div class="card empty">Nenhuma aula no histórico ainda.</div>';
+
       h+=(past.length>6?'<button class="btn" type="button" data-act="alltemas">'+(S.allTemas?'Mostrar menos':'Ver todas as aulas ('+past.length+')')+'</button>':'');
       return h+'<div class="hint">'+(adm?'Toque numa aula para ver a gravação e o material. A presença vem do link enviado no chat da reunião e a pessoa não consegue alterá-la.':'Toque numa aula para ver a gravação e o material. Você revê todas, inclusive as que faltou.')+'</div>';
     },
     duvidas:function(a,L){
       var adm=L==='E',h=tag(L);
       function tags(z){var pend=z.st==='wait'||z.st==='rev'||z.st==='chg';return '<div class="tags"><span class="chip'+(pend?' hi':'')+'">'+(z.st==='rev'&&adm?'Em revisão':z.st==='chg'&&adm?'Sugestões pendentes':pend?'Aguardando resposta':z.st==='ans'?'Resposta enviada':'Respondida')+'</span><span class="chip">'+(z.vis==='pub'?'Público':'Privado')+'</span>'+(z.tema&&z.vis==='pub'?'<span class="chip">'+z.tema+'</span>':'')+(z.vis==='ask'?'<span class="chip hi">Permissão pendente</span>':'')+'</div>'}
-      function att(ids){return (ids||[]).map(function(i){var l=S.lib.filter(function(x){return x.id===i})[0];return l?(l.u?'<a class="att" href="'+l.u+'" target="_blank" rel="noopener">'+l.ty+' · '+l.t+'</a>':'<span class="att">'+l.ty+' · '+l.t+'</span>'):''}).join('')}
-      function refs(ids){return (ids||[]).map(function(i){var e=EV.filter(function(x){return x.id===i})[0];return e?'<span class="att">Catequese · '+e.n+'</span>':''}).join('')}
+      function att(ids){return (ids||[]).map(function(i){var l=S.lib.filter(function(x){return x.id===i})[0];return l?(l.u?'<a class="att" href="'+esc(l.u)+'" target="_blank" rel="noopener">'+esc(l.ty+' · '+l.t)+'</a>':'<span class="att">'+esc(l.ty+' · '+l.t)+'</span>'):''}).join('')}
+      function refs(ids){return (ids||[]).map(function(i){var e=EV.filter(function(x){return x.id===i})[0];return e?'<button class="att" type="button" data-ev="'+e.id+'">Catequese · '+esc(e.n)+'</button>':''}).join('')}
       function bundle(o){return (o.att&&o.att.length)||(o.ref&&o.ref.length)?'<div>'+att(o.att)+refs(o.ref)+'</div>':''}
       function pickers(){
-        var pc=EV.filter(function(z){return z.ty==='cat'&&z.d<TODAY}).sort(function(p,q){return p.d<q.d?1:-1}).slice(0,8);
-        return '<span class="k-lbl">Anexar da biblioteca</span><div class="fchips" role="group">'+S.lib.map(function(l){var on=S.attach.indexOf(l.id)>=0;return '<button type="button" class="fc'+(on?' on':'')+'" data-act="att:'+l.id+'" aria-pressed="'+on+'">'+l.ty+' · '+l.t+'</button>'}).join('')+'</div><span class="k-lbl">Referenciar uma catequese do histórico</span><div class="fchips" role="group">'+pc.map(function(e){var on=S.refs.indexOf(e.id)>=0;return '<button type="button" class="fc'+(on?' on':'')+'" data-act="ref:'+e.id+'" aria-pressed="'+on+'">'+e.n+'</button>'}).join('')+'</div>'}
+        var pc=EV.filter(function(z){return z.ty==='cat'&&z.d<TODAY}).sort(function(p,q){return p.d<q.d?1:-1}).slice(0,12);
+
+        return '<span class="k-lbl">Anexar da biblioteca</span><div class="fchips" role="group">'+S.lib.map(function(l){var on=S.attach.indexOf(l.id)>=0;return '<button type="button" class="fc'+(on?' on':'')+'" data-act="att:'+l.id+'" aria-pressed="'+on+'">'+esc(l.ty+' · '+l.t)+'</button>'}).join('')+'</div><span class="k-lbl">Referenciar uma catequese do histórico</span><div class="fchips" role="group">'+pc.map(function(e){var on=S.refs.indexOf(e.id)>=0;return '<button type="button" class="fc'+(on?' on':'')+'" data-act="ref:'+e.id+'" aria-pressed="'+on+'">'+esc(e.n)+'</button>'}).join('')+'</div>'}
       function dvAdm(z){
         var me=S.role,iscat=me==='gabriel'||me==='dionisio',dr=z.dr,x='';
         if(!dr){
@@ -178,10 +193,10 @@
         var z=S.dv.filter(function(x){return x.id===S.dvo})[0];
         if(!z)return h;
         var mine=!adm&&z.me,can=adm||mine;
-        h+='<button class="btn sm" type="button" data-act="dvback">‹ Voltar</button><div class="kt"><span class="k-lbl">'+z.who+'</span><b>'+z.q+'</b>'+tags(z)+'</div>';
+        h+='<button class="btn sm" type="button" data-act="dvback">‹ Voltar</button><div class="kt"><span class="k-lbl">'+esc(z.who)+'</span><b>'+esc(z.q)+'</b>'+tags(z)+'</div>';
         if(mine&&z.vis==='ask')h+='<div class="kc k1"><span class="k-tag">Pedido do catequista</span><div class="k-t">Tornar pública?</div><div class="k-line">O catequista quer tornar esta pergunta e a resposta públicas para os outros alunos.</div><div class="row2"><button class="k-sm n" type="button" data-act="dvallow:'+z.id+'">Permitir</button><button class="k-sm n" type="button" data-act="dvdeny:'+z.id+'">Não permitir</button></div></div>';
         var ms=z.m.slice(z.m[0]&&z.m[0].f==='a'&&z.m[0].t===z.q?1:0);
-        if(ms.length)h+='<div class="msgs">'+ms.map(function(m){return '<div class="msg '+m.f+'"><small>'+(m.f==='c'?m.by+(m.rv?' · revisado por '+m.rv:''):(mine?'Você':z.who))+'</small>'+m.t+bundle(m)+'</div>'}).join('')+'</div>';
+        if(ms.length)h+='<div class="msgs">'+ms.map(function(m){return '<div class="msg '+m.f+'"><small>'+esc(m.f==='c'?m.by+(m.rv?' · revisado por '+m.rv:''):(mine?'Você':z.who))+'</small>'+esc(m.t)+bundle(m)+'</div>'}).join('')+'</div>';
         if(mine&&z.st==='ans')h+='<div class="kc k1"><span class="k-tag">O catequista respondeu</span><div class="k-t">Sua dúvida foi respondida?</div><div class="k-line">Se sim, marque como respondida. Se quiser perguntar mais, é só escrever abaixo.</div><button class="k-sm n" type="button" data-act="dvres:'+z.id+'">Marcar como respondida</button></div>';
         if(adm&&z.vis==='priv'&&z.m.some(function(k){return k.f==='c'}))h+='<div class="kt fm"><span class="k-lbl">Tema na aba Respondidas</span><select id="dv-tema">'+DVT.map(function(t){return '<option'+(t===z.tema?' selected':'')+'>'+t+'</option>'}).join('')+'</select></div><button class="btn" type="button" data-act="dvpub:'+z.id+'">Tornar pública (pede permissão)</button>';
         if(adm&&z.vis==='ask')h+='<div class="hint">Aguardando '+z.who+' permitir a publicação.</div>';
@@ -194,7 +209,7 @@
         return h;
       }
       h+='<div class="crow"><div class="seg" role="group" aria-label="Dúvidas"><button type="button" class="'+(S.dvt==='p'?'on':'')+'" data-act="dvt:p" aria-pressed="'+(S.dvt==='p')+'">'+(adm?'Recebidas':'Perguntar')+'</button><button type="button" class="'+(S.dvt==='r'?'on':'')+'" data-act="dvt:r" aria-pressed="'+(S.dvt==='r')+'">Respondidas</button></div></div>';
-      function card2(z){return '<div class="kt" data-dv="'+z.id+'" role="button" tabindex="0"><span class="k-lbl">'+(adm?z.who:(z.me?'Sua dúvida':z.who))+'</span><b>'+z.q+'</b>'+tags(z)+'</div>'}
+      function card2(z){return '<div class="kt" data-dv="'+z.id+'" role="button" tabindex="0"><span class="k-lbl">'+esc(adm?z.who:(z.me?'Sua dúvida':z.who))+'</span><b>'+esc(z.q)+'</b>'+tags(z)+'</div>'}
       if(S.dvt==='r'){
         var pb=S.dv.filter(function(z){return adm?(z.st==='ans'||z.st==='done'||z.vis==='pub'):z.vis==='pub'}),used=DVT.filter(function(t){return pb.some(function(z){return z.tema===t})});
         h+='<div class="fchips" role="group" aria-label="Filtrar por tema"><button type="button" class="fc'+(S.dvf==='todos'?' on':'')+'" data-act="dvf:todos" aria-pressed="'+(S.dvf==='todos')+'">Todos os temas</button>'+DVT.map(function(t){return '<button type="button" class="fc'+(S.dvf===t?' on':'')+'" data-act="dvf:'+t+'" aria-pressed="'+(S.dvf===t)+'">'+t+'</button>'}).join('')+'</div>';
@@ -215,9 +230,10 @@
     },
     biblioteca:function(a,L){
       var h=tag(L);
-      if(S.libForm)return h+'<div class="kt fm"><b>Novo material</b><span class="k-lbl">Tipo</span><select id="l-ty"><option>Livro</option><option>Link</option><option>Documento</option><option>Arquivo</option></select><span class="k-lbl">Título</span><input id="l-t" type="text"><span class="k-lbl">Link ou arquivo</span><input id="l-u" type="text" placeholder="https://… ou nome do arquivo"></div><div class="row2"><button class="btn primary" type="button" data-act="libsave">Salvar</button><button class="btn" type="button" data-act="libcancel">Cancelar</button></div>';
+      if(S.libForm)return h+'<div class="kt fm"><b>Novo material</b><span class="k-lbl">Tipo</span><select id="l-ty"><option>Livro</option><option>Link</option><option>Documento</option><option>Arquivo</option></select><span class="k-lbl">Título</span><input id="l-t" type="text"><span class="k-lbl">Arquivo</span><input id="l-f" type="file"><span class="k-lbl">Ou um link</span><input id="l-u" type="url" placeholder="https://…"><span class="ev-sub">Arquivos de até 50 MB. Fontes podem ser abertas, baixadas e compartilhadas por quem tem acesso.</span></div>'+msgBox()+'<div class="row2"><button class="btn primary" type="button" data-act="libsave">Salvar</button><button class="btn" type="button" data-act="libcancel">Cancelar</button></div>';
       h+='<button class="btn primary" type="button" data-act="libnew">+ Adicionar material</button>';
-      h+=S.lib.map(function(l){return '<div class="kt" data-fonte="'+l.id+'"><span class="k-lbl">'+l.ty+'</span><b>'+l.t+'</b>'+(l.u?fonteBtns(l):'<button class="btn sm" type="button">Abrir</button>')+'</div>'}).join('');
+      h+=S.lib.map(function(l){return '<div class="kt" data-fonte="'+l.id+'"><span class="k-lbl">'+esc(l.ty)+'</span><b>'+esc(l.t)+'</b>'+fonteBtns(l)+'<button class="link" type="button" data-act="libdel:'+l.id+'">Remover da biblioteca</button></div>'}).join('');
+      if(!S.lib.length)h+='<div class="card empty">A biblioteca está vazia. Adicione livros, documentos e links.</div>';
       return h+'<div class="hint">Os materiais são anexados às respostas das dúvidas. Quem perguntou, e quem vê a dúvida se ela for pública, acessa o anexo.</div>';
     },
     demandas:function(a,L){
@@ -225,13 +241,13 @@
       if(S.rdo==='__new')return h+back+'<div class="kt fm"><b>Nova demanda</b><span class="k-lbl">Recurso</span><input id="rf-n" type="text" placeholder="O que a missão precisa"><span class="k-lbl">Motivo do pedido</span><textarea id="rf-w" placeholder="Por que a missão precisa disso"></textarea><span class="k-lbl">Contexto</span><textarea id="rf-c" placeholder="Detalhes que ajudem no orçamento"></textarea><span class="ev-sub">Gabriel analisa e aprova para orçamento.</span></div><button class="btn primary wide" type="button" data-act="rdsend">Enviar</button>';
       if(S.rdo==='__trash'){
         var tr=trashed();
-        return h+back+'<div class="k-sec">Lixeira · fica por 15 dias</div>'+(tr.length?tr.map(function(z){var dd=tdays(z);return '<div class="kt"><span class="k-lbl">de '+z.who+' · excluída em '+z.del.slice(8,10)+'/'+z.del.slice(5,7)+'</span><b>'+z.n+'</b><span class="chip">Some em '+dd+(dd>1?' dias':' dia')+'</span><button class="btn sm" type="button" data-act="rdrest:'+z.id+'">Restaurar</button></div>'}).join(''):'<div class="card empty">A lixeira está vazia.</div>')+'<div class="hint">Passados 15 dias, a demanda é apagada de vez.</div>';
+        return h+back+'<div class="k-sec">Lixeira · fica por 15 dias</div>'+(tr.length?tr.map(function(z){var dd=tdays(z);return '<div class="kt"><span class="k-lbl">de '+esc(z.who)+' · excluída em '+z.del.slice(8,10)+'/'+z.del.slice(5,7)+'</span><b>'+esc(z.n)+'</b><span class="chip">Some em '+dd+(dd>1?' dias':' dia')+'</span><button class="btn sm" type="button" data-act="rdrest:'+z.id+'">Restaurar</button></div>'}).join(''):'<div class="card empty">A lixeira está vazia.</div>')+'<div class="hint">Passados 15 dias, a demanda é apagada de vez.</div>';
       }
       if(S.rdo){
         var z=dget(S.rdo);
         if(!z||!seeDm(z))return h;
-        var mine=z.by===S.role,g=S.role==='gabriel',id=z.id,t=z.s;
-        h+=back+'<div class="kt"><span class="k-lbl">'+(mine?'Sua demanda':'de '+z.who)+' · pedido em '+z.d+'</span><b>'+z.n+'</b>'+dchip(z)+(z.why?'<span class="ev-sub">Motivo: '+z.why+'</span>':'')+(z.ctx?'<span class="ev-sub">Contexto: '+z.ctx+'</span>':'')+'</div>';
+        var mine=z.by===S.uid,g=S.role==='gabriel',id=z.id,t=z.s,zw=esc(z.who);
+        h+=back+'<div class="kt"><span class="k-lbl">'+(mine?'Sua demanda':'de '+zw)+' · pedido em '+z.d+'</span><b>'+esc(z.n)+'</b>'+dchip(z)+(z.why?'<span class="ev-sub">Motivo: '+esc(z.why)+'</span>':'')+(z.ctx?'<span class="ev-sub">Contexto: '+esc(z.ctx)+'</span>':'')+'</div>';
         var rx=S.rdx&&S.rdx.id===id?S.rdx.m:'';
         if(rx==='edit')return h.replace(/<div class="kt">[\s\S]*$/,'')+'<div class="kt fm"><b>Editar demanda</b><span class="k-lbl">Recurso</span><input id="re-n" type="text" value="'+esc(z.n)+'"><span class="k-lbl">Motivo do pedido</span><textarea id="re-w">'+esc(z.why)+'</textarea><span class="k-lbl">Contexto</span><textarea id="re-c">'+esc(z.ctx)+'</textarea></div><div class="row2"><button class="btn primary" type="button" data-act="rdsave:'+id+'">Salvar</button><button class="btn" type="button" data-act="rdcancel">Cancelar</button></div>';
         if(g)h+=rx==='del'?'<div class="kc k1"><span class="k-tag">Excluir</span><div class="k-t">Excluir esta demanda?</div><div class="k-line">Ela vai para a lixeira e fica lá por 15 dias. Nesse prazo você pode restaurá-la.</div><div class="row2"><button class="k-sm n" type="button" data-act="rddel:'+id+'">Mover para a lixeira</button><button class="k-sm n" type="button" data-act="rdcancel">Cancelar</button></div></div>':'<div class="row2"><button class="btn sm" type="button" data-act="rdedit:'+id+'">Editar</button><button class="btn sm" type="button" data-act="rdask:'+id+'">Excluir</button></div>';
@@ -256,9 +272,10 @@
         if(z.pix&&(g||mine)&&t!=='pix')h+='<div class="kt"><span class="k-lbl">Dados de pagamento · enviados por '+z.who+'</span><b>'+esc(z.pix)+'</b>'+(z.nota?'<span class="ev-sub">Nota: '+esc(z.nota)+'</span>':'')+'</div>';
         h+=tline(z);
         if(z.q.length)h+='<div class="k-sec">Orçamentos ('+z.q.length+')</div>'+z.q.map(function(x){return qCard(z,x,'')}).join('');
-        return h+'<button class="link" type="button" data-act="reset">Reiniciar exemplo</button>';
+        return h;
       }
       var all=dms().filter(seeDm);
+      if(!all.length&&adm)h+='<div class="card empty">Nenhuma demanda ainda.</div>';
       h+='<button class="btn primary" type="button" data-act="rdnew">+ Nova demanda</button>';
       var f=all.filter(myturn)[0];
       if(f)h+=dmHero(f);
@@ -281,10 +298,10 @@
         var z=dget(S.cqo);
         if(!z||list.indexOf(z)<0)return h;
         var id=z.id,t=z.s,g=r==='gabriel';
-        h+=back+'<div class="kt"><span class="k-lbl">Demanda de '+z.who+' · '+z.d+'</span><b>'+z.n+'</b>'+dchip(z)+'</div>';
+        h+=back+'<div class="kt"><span class="k-lbl">Demanda de '+esc(z.who)+' · '+z.d+'</span><b>'+esc(z.n)+'</b>'+dchip(z)+'</div>';
         if(io&&t==='orc'){
           if(z.rec)return h+'<div class="hint">Você recusou. A demanda aguarda outro orçamentista.</div>';
-          return h+'<div class="kc k1"><span class="k-tag">Demanda para você</span><div class="k-t">'+z.n+'</div><div class="k-line">Aprovada por Gabriel para orçamento.</div><div class="row2"><button class="k-sm n" type="button" data-act="qacc:'+id+'">Aceitar</button><button class="k-sm n" type="button" data-act="qdec:'+id+'">Recusar</button></div></div>';
+          return h+'<div class="kc k1"><span class="k-tag">Demanda para você</span><div class="k-t">'+esc(z.n)+'</div><div class="k-line">Aprovada por Gabriel para orçamento.</div><div class="row2"><button class="k-sm n" type="button" data-act="qacc:'+id+'">Aceitar</button><button class="k-sm n" type="button" data-act="qdec:'+id+'">Recusar</button></div></div>';
         }
         if(z.q.length){
           h+='<div class="k-sec">Orçamentos ('+z.q.length+')</div>'+z.q.map(function(x){
@@ -372,20 +389,20 @@
     agenda:function(a,L){
       var il='EEEPVPP'.charAt(ri()),adm=il==='E',h=tag(il),CU=[['caixa','Caixa paga'],['cada','Cada um leva'],['misto','Misto']],cl=CU.filter(function(c){return c[0]===S.cust})[0][1];
       var list=EV.filter(function(e){return e.ty==='agape'&&e.d>=TODAY&&vis(e)}).sort(function(p,q){return p.d<q.d?-1:1});
-      var np=18+(goes('lit')?1:0);
       if(S.ago){
         var e=EV.filter(function(z){return z.id===S.ago})[0];
         if(!e||list.indexOf(e)<0)return h;
         var its=itemsOf(e.id);
         h+='<button class="btn sm" type="button" data-act="agback">‹ Voltar</button>';
         if(S.itForm&&adm)return h+'<div class="kt fm"><b>Novo item</b><span class="k-lbl">Item</span><input id="i-n" type="text" placeholder="Ex.: Água" value="'+esc(S.itName)+'"><span class="k-lbl">Quem paga</span><div class="fchips" role="group"><button type="button" class="fc'+(S.itCx?'':' on')+'" data-act="itcx" aria-pressed="'+(!S.itCx)+'">Alguém leva</button><button type="button" class="fc'+(S.itCx?' on':'')+'" data-act="itcx" aria-pressed="'+S.itCx+'">Pago pelo caixa</button></div></div><div class="row2"><button class="btn primary" type="button" data-act="isave:'+e.id+'">Salvar</button><button class="btn" type="button" data-act="icancel">Cancelar</button></div>';
-        h+='<div class="kt"><span class="k-lbl">'+dlab(e.d)+'</span><b>Ágape após a Divina Liturgia</b><span class="ev-sub">'+e.w+'</span>'+(adm?'<span class="ev-sub">'+np+' pessoas prováveis</span><span class="k-lbl">Custeio</span><div class="fchips" role="group">'+CU.map(function(c){return '<button type="button" class="fc'+(S.cust===c[0]?' on':'')+'" data-act="cust:'+c[0]+'" aria-pressed="'+(S.cust===c[0])+'">'+c[1]+'</button>'}).join('')+'</div>':'<span class="chip">Custeio: '+cl+'</span>')+'</div>';
+        var np=provaveis(e);
+        h+='<div class="kt"><span class="k-lbl">'+dlab(e.d)+'</span><b>Ágape após a Divina Liturgia</b><span class="ev-sub">'+esc(e.w)+'</span>'+(adm?'<span class="ev-sub">'+np+' pessoas prováveis</span><span class="k-lbl">Custeio</span><div class="fchips" role="group">'+CU.map(function(c){return '<button type="button" class="fc'+(S.cust===c[0]?' on':'')+'" data-act="cust:'+c[0]+'" aria-pressed="'+(S.cust===c[0])+'">'+c[1]+'</button>'}).join('')+'</div>':'<span class="chip">Custeio: '+cl+'</span>')+'</div>';
         h+='<div class="k-sec">O que levar</div>';
         its.forEach(function(z){
-          var mine=z.rb===S.role,lb=z.fx?'Fixo · sempre o primeiro':z.cx?'Pago pelo caixa':'Item';
-          var st=z.r?'<span class="chip'+(mine?' hi':'')+'">Responsável: '+(mine?'Você':z.r)+'</span>':'<span class="chip'+(adm?'':' hi')+'">Sem responsável</span>';
+          var mine=z.rb===S.uid,lb=z.fx?'Fixo · sempre o primeiro':z.cx?'Pago pelo caixa':'Item';
+          var st=z.r?'<span class="chip'+(mine?' hi':'')+'">Responsável: '+(mine?'Você':esc(z.r))+'</span>':'<span class="chip'+(adm?'':' hi')+'">Sem responsável</span>';
           var bt=il==='P'?(mine?'<button class="k-sm n" type="button" data-act="idrop:'+z.id+'">Desistir</button>':(!z.r&&!z.cx?'<button class="k-sm" type="button" data-act="itake:'+z.id+'">Assumir</button>':'')):'';
-          h+='<div class="kt"><span class="k-lbl">'+lb+'</span><b>'+z.n+'</b>'+st+bt+'</div>';
+          h+='<div class="kt"><span class="k-lbl">'+lb+'</span><b>'+esc(z.n)+'</b>'+st+bt+(adm&&!z.fx?'<button class="link" type="button" data-act="idel:'+e.id+':'+z.id+'">Remover item</button>':'')+'</div>';
         });
         if(adm)h+='<button class="btn primary" type="button" data-act="inew">+ Item</button>';
         return h+'<div class="hint">'+(adm?'Item pago pelo caixa gera uma tarefa para Gabriel lançar na planilha.':'Toque em Assumir para levar um item. Você pode desistir antes do ágape.')+'</div>';
@@ -393,20 +410,22 @@
       if(!list.length)return h+'<div class="card empty">Nenhum ágape para você agora.</div><div class="hint">O ágape aparece quando você confirma que vai à Divina Liturgia do mesmo dia.</div>';
       list.forEach(function(e,i){
         var free=itemsOf(e.id).filter(function(z){return !z.r&&!z.cx}).length;
-        if(i===0)h+='<div class="kc k1" data-ag="'+e.id+'" role="button" tabindex="0"><span class="k-tag">Próximo ágape</span><div class="k-t">Após a Divina Liturgia</div><div class="k-when">'+dlab(e.d)+'</div><div class="k-where">'+e.w+'</div><div class="k-line">Custeio: '+cl+(adm?' · '+np+' pessoas prováveis':'')+'</div><span class="k-sm n">Ver o que levar</span></div>';
-        else h+='<div class="kt" data-ag="'+e.id+'" role="button" tabindex="0"><span class="k-lbl">'+dlab(e.d)+'</span><b>Ágape após a Divina Liturgia</b><span class="ev-sub">'+e.w+'</span><span class="chip">'+cl+'</span></div>';
+        if(i===0)h+='<div class="kc k1" data-ag="'+e.id+'" role="button" tabindex="0"><span class="k-tag">Próximo ágape</span><div class="k-t">Após a Divina Liturgia</div><div class="k-when">'+dlab(e.d)+'</div><div class="k-where">'+esc(e.w)+'</div><div class="k-line">Custeio: '+cl+(adm?' · '+provaveis(e)+' pessoas prováveis':'')+'</div><span class="k-sm n">Ver o que levar</span></div>';
+        else h+='<div class="kt" data-ag="'+e.id+'" role="button" tabindex="0"><span class="k-lbl">'+dlab(e.d)+'</span><b>Ágape após a Divina Liturgia</b><span class="ev-sub">'+esc(e.w)+'</span><span class="chip">'+cl+'</span>'+(free?'<span class="ev-sub">'+free+(free>1?' itens sem responsável':' item sem responsável')+'</span>':'')+'</div>';
       });
       return h+'<div class="hint">Cada ágape nasce de uma Divina Liturgia. Toque no card para ver o que levar.</div>';
     },
     leitura:function(a,L){
-      var s=SONGS[S.song];
-      return '<div class="reader"><div class="rtop"><button class="btn sm" data-song="-1">← Anterior</button><div class="rt"><b>'+s+'</b><span>'+(S.song+1)+' de '+SONGS.length+' na Liturgia</span></div><button class="btn sm" data-song="1">Próximo →</button></div>'+
-        '<div class="rtext" style="font-size:'+S.size+'px">'+(TEXT[s]||bar(92,'big')+bar(80,'big')+bar(86,'big')+bar(48,'big'))+'</div>'+
-        '<div class="rtools"><button class="btn sm" data-size="-2" aria-label="Diminuir fonte">A−</button><button class="btn sm" data-size="2" aria-label="Aumentar fonte">A+</button><button class="btn sm" type="button">Partitura</button><button class="btn sm" type="button">Áudio</button></div></div>';
+      if(!SONGS.length)return '<div class="card empty">Nenhum canto cadastrado.</div>';
+      if(S.song>=SONGS.length)S.song=0;
+      var s=SONGS[S.song],v0=varsOf(S.song)[0];
+      return '<div class="reader"><div class="rtop"><button class="btn sm" data-song="-1">← Anterior</button><div class="rt"><b>'+esc(s)+'</b><span>'+(S.song+1)+' de '+SONGS.length+' na Liturgia</span></div><button class="btn sm" data-song="1">Próximo →</button></div>'+
+        '<div class="rtext" style="font-size:'+S.size+'px">'+(TEXT[s]||'<span class="ev-sub">Texto ainda não cadastrado.</span>')+'</div>'+
+        '<div class="rtools"><button class="btn sm" data-size="-2" aria-label="Diminuir fonte">A−</button><button class="btn sm" data-size="2" aria-label="Aumentar fonte">A+</button>'+(v0&&v0.part?'<a class="btn sm" href="'+esc(v0.part)+'" target="_blank" rel="noopener">Partitura</a>':'')+(v0&&v0.audio?'<a class="btn sm" href="'+esc(v0.audio)+'" target="_blank" rel="noopener">Áudio</a>':'')+'</div></div>';
     },
     tarefas:function(a,L){
       var adm=L==='E',t=todo(S.role),h=tag(L);
-      if(S.tkForm&&adm)return h+'<div class="kt fm"><b>Nova tarefa</b><span class="k-lbl">O que fazer</span><input id="tk-t" type="text"><span class="k-lbl">Para quem</span><select id="tk-to">'+['gabriel','dionisio','padre','membro','catec','coro','orc'].map(function(r){return '<option value="'+r+'">'+(r==='membro'?'Membro':r==='catec'?'Catecúmeno':r==='coro'?'Coro':r==='orc'?'Orçamentista':NM[r])+'</option>'}).join('')+'</select><span class="k-lbl">Prazo</span><input id="tk-pz" type="date"></div><div class="row2"><button class="btn primary" type="button" data-act="tksave">Salvar</button><button class="btn" type="button" data-act="tkcancel">Cancelar</button></div>';
+      if(S.tkForm&&adm)return h+'<div class="kt fm"><b>Nova tarefa</b><span class="k-lbl">O que fazer</span><input id="tk-t" type="text"><span class="k-lbl">Para quem</span><select id="tk-to">'+['gabriel','dionisio','padre','membro','catec','coro','orc'].map(function(r){return '<option value="'+r+'">'+(r==='membro'?'Todos os membros':r==='catec'?'Todos os catecúmenos':r==='coro'?'Coro':r==='orc'?'Orçamentista':esc(NM[r]))+'</option>'}).join('')+S.perfis.filter(function(p){return p.ativo&&!admin(p.papel)}).map(function(p){return '<option value="u:'+p.id+'">'+esc(p.nome)+'</option>'}).join('')+'</select><span class="k-lbl">Prazo</span><input id="tk-pz" type="date"></div><div class="row2"><button class="btn primary" type="button" data-act="tksave">Salvar</button><button class="btn" type="button" data-act="tkcancel">Cancelar</button></div>';
       if(adm)h+='<button class="btn primary" type="button" data-act="tknew">+ Nova tarefa</button>';
       h+='<div class="k-sec">Para fazer'+(t.length?' · '+t.length:'')+'</div>';
       if(t.length){
@@ -414,10 +433,11 @@
         h+=t.slice(1).map(function(x){return '<div class="kt"><span class="k-lbl">'+x.m+'</span><b>'+x.t+'</b><button class="k-sm n" type="button" '+tgt(x)+'>'+x.b+'</button></div>'}).join('');
       }else h+='<div class="card empty">Nenhuma tarefa para você.</div>';
       if(adm){
-        var tm=[['Ana','Escolher um item para o ágape de domingo'],['Marta','Ensaiar o Hino Querubínico']].map(function(x){return '<div class="kt"><span class="k-lbl">'+x[0]+'</span><b>'+x[1]+'</b></div>'});
-        dms().forEach(function(z){if((z.s==='orc'&&!z.rec)||z.s==='cot')tm.push('<div class="kt"><span class="k-lbl">Orçamentista</span><b>'+dact(z)+': '+z.n.toLowerCase()+'</b></div>')});
-        S.tk.filter(function(z){return !z.done}).forEach(function(z){tm.push('<div class="kt"><span class="k-lbl">'+({gabriel:'Gabriel',dionisio:'Dionísio',padre:'Padre',membro:'Membro',catec:'Catecúmeno',coro:'Coro',orc:'Orçamentista'}[z.to])+'</span><b>'+z.t+'</b>'+(z.pz?'<span class="chip">Prazo '+z.pz.slice(8,10)+'/'+z.pz.slice(5,7)+'</span>':'')+'</div>')});
-        h+='<div class="k-sec">Da equipe</div>'+tm.join('');
+        var tm=[];
+        dms().forEach(function(z){if((z.s==='orc'&&!z.rec)||z.s==='cot')tm.push('<div class="kt"><span class="k-lbl">Orçamentista</span><b>'+dact(z)+': '+esc(z.n.toLowerCase())+'</b></div>')});
+        S.tk.filter(function(z){return !z.done&&!(z.to===S.role||z.uid===S.uid)}).forEach(function(z){var pn=z.uid?(S.perfis.filter(function(p){return p.id===z.uid})[0]||{}).nome:{gabriel:NM.gabriel,dionisio:NM.dionisio,padre:NM.padre,membro:'Membros',catec:'Catecúmenos',coro:'Coro',orc:'Orçamentista'}[z.to];tm.push('<div class="kt"><span class="k-lbl">'+esc(pn||'')+'</span><b>'+esc(z.t)+'</b>'+(z.pz?'<span class="chip">Prazo '+z.pz.slice(8,10)+'/'+z.pz.slice(5,7)+'</span>':'')+'<button class="link" type="button" data-act="tkdel:'+z.id+'">Excluir</button></div>')});
+        h+='<div class="k-sec">Da equipe</div>'+(tm.length?tm.join(''):'<div class="card empty">Nada pendente na equipe.</div>');
+
       }
       return h+'<div class="hint">'+(adm?'Cada pessoa vê só as tarefas dela. Padre, Gabriel e Dionísio veem as da equipe.':'As tarefas aparecem aqui conforme o sistema pede algo de você.')+'</div>';
     }

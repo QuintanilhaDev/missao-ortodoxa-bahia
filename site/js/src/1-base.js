@@ -34,27 +34,30 @@
       {n:'Tarefas',k:'tarefas',a:'EEEPPPP',d:'O que precisa ser feito, por quem e até quando.',f:['Cada pessoa vê só as dela; padre, Gabriel e Dionísio veem todas','Tarefas automáticas para lançar pagamentos na planilha','Aviso perto do prazo (sugestão)']}]}
     ,{id:'liturgico',n:'Calendário litúrgico',abas:[
       {n:'Calendário litúrgico',k:'litur',a:'VVVVVVV',d:'Dia a dia do calendário da Igreja, com leituras e abstinência.',f:['Consulta apenas, fora do fluxo principal do app','Cada dia abre os detalhes: santos e festas, leituras e abstinência','Dados do calendário Orthodox Feasts da GOARCH']}]}
+    ,{id:'admin',n:'Administração',abas:[
+      {n:'Visão geral',k:'admvisao',a:'EEVNNNN',d:'Números da missão em tempo real.',f:[]},
+      {n:'Aulas e materiais',k:'admaulas',a:'EEENNNN',d:'Gravação, slides, resumo e fontes de cada aula.',f:[]}]}
   ];
   var DARK=['inicio','cronograma','liturgico','catequese','recursos','tarefas','agapes'];
-  var TODAY='2026-12-11';
+  var TODAY=nowBahia().slice(0,10);
   var TY={lit:'Divina Liturgia',cat:'Catequese',rec:'Recepção',agape:'Ágape',out:'Outro evento'};
   var FIL=[['todos','Todos'],['lit','Divina Liturgia'],['cat','Catequese'],['rec','Recepção'],['out','Outros']];
   function grp(ty){return ty==='agape'?'lit':ty}
   var WD=['dom','seg','ter','qua','qui','sex','sáb'],MN=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
   /* Eventos de exemplo (js/ev.js). A reunião da catequese tem link próprio, gerado pelo sistema. */
-  var EV=window.__EV.map(function(e){return e.w==='Online · Meet'?Object.assign({},e,{w:'Online · reunião pelo app'}):e});
+  var EV=[];
   var AG=window.__AG;
   var LCD=window.__LCD;
   var FOL=window.__FOL;
   var FOLICON='';
   var FL={S:'Abstinência estrita',W:'Abstinência · vinho e azeite permitidos',F:'Abstinência · peixe permitido',D:'Abstinência · laticínios, ovos e peixe permitidos',X:'Sem abstinência','':'Sem abstinência indicada no calendário'};
   var LC=LCD.map(function(x){return {id:'lc'+x.d,d:x.d,o:0,ty:'litc',n:x.t,x:x,rd:[x.m,x.o,x.e,x.g].filter(Boolean).join(' · '),f:x.f}});
-  var ORDER=['inicio','cronograma','catequese','recursos','tarefas','agapes','coro','financas','pessoas','liturgico'];
-  var SHORT={inicio:'Início',cronograma:'Cronograma',catequese:'Catequese',recursos:'Recursos',tarefas:'Tarefas',agapes:'Ágapes',liturgico:'Litúrgico',coro:'Coro',financas:'Finanças',pessoas:'Pessoas'};
+  var ORDER=['inicio','cronograma','catequese','recursos','tarefas','agapes','coro','financas','pessoas','admin','liturgico'];
+  var SHORT={inicio:'Início',cronograma:'Cronograma',catequese:'Catequese',recursos:'Recursos',tarefas:'Tarefas',agapes:'Ágapes',liturgico:'Litúrgico',coro:'Coro',financas:'Finanças',pessoas:'Pessoas',admin:'Administração'};
   var LV={E:'edita',P:'só o que é seu',V:'só consulta'};
   var TAG={E:'Você edita',P:'Só o que é seu',V:'Somente leitura'};
   var RS={c:'Eu vou',p:'Provável',i:'Improvável',n:'Não vou'},RK=['c','p','i','n'];
-  function myDay(){return S.role==='catec'?'d':'s'}
+  function myDay(){return (S.me&&S.me.dia)||'s'}
   function effDay(e){var m=myDay();return S.alt[e.id]?(m==='s'?'d':'s'):m}
   function effD(e){return e.hs&&!isAdm()?(effDay(e)==='s'?e.d:e.d2):e.d}
   function hasDay(e,iso){return e.hs?(isAdm()?(e.d===iso||e.d2===iso):effD(e)===iso):e.d===iso}
@@ -69,25 +72,30 @@
   /* Encontro de catequese segue "próximo" até o horário de domingo. */
   function upc(e){return (e.hs?e.d2:e.d)>=TODAY}
   function goes(id){var v=S.rsvp[id];return v==='c'||v==='p'}
+  /* Contagens reais: confirmações e presenças de todos, com a resposta desta tela já somada. */
+  function rsvC(eid){var c={c:0,p:0,i:0,n:0};S.rsv.forEach(function(x){if(x.ev===eid&&x.u!==S.uid&&c[x.r]!==undefined)c[x.r]++});var v=S.rsvp[eid];if(v)c[v]++;return c}
+  function litOf(d){return EV.filter(function(z){return z.ty==='lit'&&z.d===d})[0]}
+  function provaveis(ag){var l=litOf(ag.d);if(!l)return 0;var c=rsvC(l.id);return c.c+c.p}
+  function presC(eid){return S.prs.filter(function(x){return x.ev===eid&&x.u!==S.uid}).length+(S.pres[eid]?1:0)}
+  function presOf(eid){return S.prs.filter(function(x){return x.ev===eid}).concat(S.pres[eid]&&!S.prs.some(function(x){return x.ev===eid&&x.u===S.uid})?[{ev:eid,u:S.uid,nome:S.me&&S.me.nome,h:S.pres[eid]}]:[])}
   function rsb(e){var v=S.rsvp[e.id];return '<div class="rs" role="group" aria-label="Vai ou não?">'+RK.map(function(k){return '<button type="button" class="'+(v===k?'on':'')+'" data-rsvp="'+e.id+':'+k+'" aria-pressed="'+(v===k)+'">'+RS[k]+'</button>'}).join('')+'</div>'}
   var STEPS=['Demanda enviada','Aprovada para orçamento','Orçamentista aceitou','Cotações registradas','Compra aprovada por Gabriel','Bênção do padre','Dados de pagamento','Paga','Nota e entrega','Recebida na missão'];
   var STATUS={5:'aguardando a bênção',6:'aguardando dados de pagamento',7:'aguardando pagamento',8:'a caminho',9:'recebida na missão'};
   var DVT=['Liturgia','Sacramentos','Jejum e oração','Bíblia','Igreja e Concílios','Ícones e vida da Igreja','Outros'];
-  var SONGS=['Kyrie Eleison','Filho Unigênito','Trisagion','Aleluia','Hino Querubínico','Trindade Consubstancial e Indivisível','É digno e justo adorar o Pai','Triplamente Santo','Nós te louvamos','É verdadeiramente digno e justo','Um só é santo','Kinonikon','Salmo 135','Vimos a verdadeira luz'];
-  var TEXT={'Trisagion':'Santo Deus, Santo forte, Santo imortal, tem piedade de nós! <span class="meta">(3 vezes)</span>'};
-  var S={dv:[{id:'d1',who:'Ana',me:1,q:'Como funciona a confissão?',st:'ans',vis:'priv',m:[{f:'a',t:'Como funciona a confissão?'},{f:'c',by:'Gabriel',t:'Começa pelo exame de consciência. Deixei uma leitura para você se preparar.',att:['l1']}]},{id:'d2',who:'Pedro',q:'Por que o jejum antes da comunhão?',st:'rev',vis:'priv',dr:{by:'dionisio',t:'O jejum antes da comunhão prepara o corpo e a alma para receber o Corpo e o Sangue de Cristo.',att:[],ref:[],disc:[],sug:null},m:[{f:'a',t:'Por que o jejum antes da comunhão?'}]},{id:'d3',who:'Lucas',q:'O que significa Theotokos?',st:'done',vis:'pub',tema:'Igreja e Concílios',m:[{f:'a',t:'O que significa Theotokos?'},{f:'c',by:'Dionísio',t:'É o título dado a Maria como Mãe de Deus, definido no Concílio de Éfeso.',att:['l2']}]},{id:'d4',who:'Ana',me:1,q:'Qual a diferença entre ícone e imagem?',st:'done',vis:'ask',tema:'Ícones e vida da Igreja',m:[{f:'a',t:'Qual a diferença entre ícone e imagem?'},{f:'c',by:'Gabriel',t:'O ícone é venerado e tem teologia própria. Anexei um texto sobre isso.',att:['l3']}]}],lcd:null,lcb:null,lcn:14,dvo:null,refs:[],note:'',rvf:false,dvt:'p',dvf:'todos',draft:'',attach:[],lib:[{id:'l1',ty:'Documento',t:'Preparação para a confissão',u:'fontes/preparacao-para-a-confissao.pdf'},{id:'l2',ty:'Livro',t:'Atas do Concílio de Éfeso',u:'fontes/atas-do-concilio-de-efeso.pdf'},{id:'l3',ty:'Link',t:'Artigo: o ícone na Igreja',u:'fontes/o-icone-na-igreja.html'},{id:'l4',ty:'Livro',t:'A Igreja Ortodoxa, de Timothy Ware',u:'fontes/a-igreja-ortodoxa.pdf'},{id:'l5',ty:'Arquivo',t:'Slides: Sacramentos',u:'fontes/slides-sacramentos.pdf'}],libForm:false,now:'2026-12-11T10:00',alt:{},play:{},vt:{},mat:null,link:{},pres:{},hor:{},ev:null,editing:false,confirmDel:false,role:'gabriel',mod:'inicio',aba:0,sheet:false,fsh:null,present:false,rsvp:{},dem:5,denied:false,appeal:false,task:false,accepted:false,declined:false,books:'',rdo:null,rdx:null,trash:[],pl:[],tk:[],tkForm:false,cust:'misto',th:'dark',ago:null,cro:null,coq:'',crForm:false,ff:null,cf:[{id:'f1',n:'Aluguel do local',v:900,pr:10,u:''},{id:'f2',n:'Internet',v:120,pr:8,u:''},{id:'f3',n:'Ferramentas online (Meet e armazenamento)',v:60,pr:6,u:''}],pc:[{id:'p1',n:'Turíbulo novo',v:1300,pr:9,u:'',dm:'dm1'},{id:'p2',n:'Livros para a biblioteca da catequese',v:800,pr:7,u:'',dm:'dm2'},{id:'p3',n:'Caixa de som',v:450,pr:6,u:'',dm:''},{id:'p4',n:'Estante para livros',v:350,pr:4,u:'',dm:''}],pend:[{id:'n1',nome:'Bruno Teixeira',email:'bruno.teixeira@exemplo.com',contato:'(71) 90000-0011',local:'Lauro de Freitas, BA, Brasil',nasc:'1995-08-21',trad:'Igreja Batista',status:'Aprender mais',dia:'s',dv:'Como a Igreja Ortodoxa entende a salvação?'},{id:'n2',nome:'Sofia Andrade',email:'sofia.andrade@exemplo.com',contato:'(71) 90000-0012',local:'Salvador, BA, Brasil',nasc:'2001-02-09',trad:'Não denominacional',status:'Ser recebido',dia:'d',dv:''}],pacc:{},pper:{},psel:null,cad:false,prof:false,pfe:false,cato:null,photo:{},pf:{padre:{nome:'Padre',email:'padre@exemplo.com',contato:'(71) 90000-0100',local:'Salvador, BA, Brasil'},gabriel:{nome:'Gabriel',email:'gabriel@exemplo.com',contato:'(71) 90000-0101',local:'Salvador, BA, Brasil'},dionisio:{nome:'Dionísio',email:'dionisio@exemplo.com',contato:'(71) 90000-0102',local:'Salvador, BA, Brasil'},coro:{nome:'Marta Reis',email:'marta@exemplo.com',contato:'(71) 90000-0103',local:'Salvador, BA, Brasil'},orc:{nome:'Rafael Prado',email:'rafael@exemplo.com',contato:'(71) 90000-0104',local:'Salvador, BA, Brasil'}},cats:seedCats(),itForm:false,itCx:false,itName:'',itm:{ag:[{id:'i1',n:'Prósfora',r:'Marta',rb:'coro',fx:1},{id:'i2',n:'Suco (3 L)',r:''},{id:'i3',n:'Pão',r:''},{id:'i4',n:'Frutas',r:'João',cx:1}]},rd:seedDm(),cqo:null,qform:false,newDem:false,itens:{suco:'',pao:''},song:2,size:26,last:'',view:'mes',filter:'todos',sel:'2026-12-11',cm:{y:2026,m:11},allPast:false};
-
-  /* Horário: o exemplo começa na sexta 11/12 às 10h, como no protótipo. */
-  var CLK=[['2026-12-11T10:00','Sex 11/12 · 10h'],['2026-12-12T13:40','Sáb 12/12 · 13h40'],['2026-12-12T16:30','Sáb 12/12 · 16h30'],['2026-12-13T17:40','Dom 13/12 · 17h40'],['real','Hora real de Salvador']];
-  S.clk=CLK[0][0];
+  var SONGS=[];/* nomes dos cantos, na ordem da Liturgia; vêm do banco */
+  var S={dv:[],lcd:null,lcb:null,lcn:14,dvo:null,refs:[],note:'',rvf:false,dvt:'p',dvf:'todos',draft:'',attach:[],lib:[],libForm:false,now:nowBahia(),alt:{},play:{},vt:{},mat:null,link:{},pres:{},hor:{},ev:null,editing:false,confirmDel:false,role:'membro',mod:'inicio',aba:0,sheet:false,fsh:null,present:false,rsvp:{},trash:[],pl:[],tk:[],tkForm:false,cust:'misto',th:'dark',ago:null,cro:null,coq:'',crEdit:false,ff:null,cf:[],pc:[],cads:[],perfis:[],psel:null,cad:false,prof:false,pfe:false,pws:false,cato:null,photo:{},cats:[],itForm:false,itCx:false,itName:'',itm:{},rd:[],cqo:null,qform:false,newDem:false,itens:{},song:0,size:26,last:'',view:'mes',filter:'todos',sel:null,cm:null,allPast:false,uid:null,email:'',me:null,eq:{},rsv:[],prs:[],mats:{},cant:[],cred:null,novaConta:false,amat:null,msg:null};
+  S.sel=S.now.slice(0,10);S.cm={y:+S.sel.slice(0,4),m:+S.sel.slice(5,7)-1};
+  /* Hora de Salvador (UTC-3 o ano todo). */
   function nowBahia(){return new Date(Date.now()-3*3600000).toISOString().slice(0,16)}
-  var ICN={inicio:'M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10',cronograma:'M4 6.5h16v13H4zM4 10.5h16M8 4v4M16 4v4',catequese:'M5 4.5h11a3 3 0 0 1 3 3v12H8a3 3 0 0 1-3-3zM5 16.5a3 3 0 0 1 3-3h11',recursos:'M4 8 12 4l8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',tarefas:'M4.5 12.5l5 5 10-11',agapes:'M5 8h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 9.5h2a2 2 0 0 1 0 4h-2M4 20.5h13',coro:'M9 18V5.5l10-2V16M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z',financas:'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 7v10M14.5 9.3c-.5-.8-1.4-1.3-2.5-1.3-1.5 0-2.6.8-2.6 2s1 1.7 2.6 2 2.6.8 2.6 2-1.1 2-2.6 2c-1.1 0-2-.5-2.5-1.3',pessoas:'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14a6 6 0 0 1 3.5 6',liturgico:'M12 3v18M7.5 8h9M9 16l6 2',mais:'M5 12h.01M12 12h.01M19 12h.01'};
+  function hoje(){return TODAY.slice(8,10)+'/'+TODAY.slice(5,7)}
+  var ICN={inicio:'M3 11.5 12 4l9 7.5M5.5 10v9.5h13V10',cronograma:'M4 6.5h16v13H4zM4 10.5h16M8 4v4M16 4v4',catequese:'M5 4.5h11a3 3 0 0 1 3 3v12H8a3 3 0 0 1-3-3zM5 16.5a3 3 0 0 1 3-3h11',recursos:'M4 8 12 4l8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8',tarefas:'M4.5 12.5l5 5 10-11',agapes:'M5 8h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5zM16 9.5h2a2 2 0 0 1 0 4h-2M4 20.5h13',coro:'M9 18V5.5l10-2V16M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z',financas:'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 7v10M14.5 9.3c-.5-.8-1.4-1.3-2.5-1.3-1.5 0-2.6.8-2.6 2s1 1.7 2.6 2 2.6.8 2.6 2-1.1 2-2.6 2c-1.1 0-2-.5-2.5-1.3',pessoas:'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.3a3.5 3.5 0 0 1 0 6.4M18 14a6 6 0 0 1 3.5 6',liturgico:'M12 3v18M7.5 8h9M9 16l6 2',admin:'M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6zM9 12l2 2 4-4',mais:'M5 12h.01M12 12h.01M19 12h.01'};
   function icon(id){return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="'+(ICN[id]||ICN.mais)+'"/></svg>'}
   function $(id){return document.getElementById(id)}
   function ri(){for(var i=0;i<ROLES.length;i++)if(ROLES[i].id===S.role)return i;return 0}
   function rn(){return ROLES[ri()].n}
   function lvl(a){return a.a.charAt(ri())}
-  function admin(){return ['padre','gabriel','dionisio'].indexOf(S.role)>=0}
+  function admin(p){return ['padre','gabriel','dionisio'].indexOf(p||S.role)>=0}
+  var ETAPAS=['Triagem pendente','Triagem concluída','Em catequese','Pronta para a recepção','Recebido'];
   function sug(f){return / \(sugestão\)$/.test(f)}
   function clean(f){return f.replace(/ \(sugestão\)$/,'')}
   function bar(w,c){return '<span class="bar '+(c||'')+'" style="width:'+w+'%"></span>'}
@@ -97,120 +105,93 @@
   function visMods(){return ord().map(function(id){return M.filter(function(m){return m.id===id})[0]}).filter(function(m){return visAbas(m).length})}
   function card(t,body){return '<div class="card">'+(t?'<div class="ct">'+t+'</div>':'')+body+'</div>'}
 
+  function byD(p,q){return p.d<q.d?-1:p.d>q.d?1:0}
   function todo(r){
     var t=[];
     function add(x,m,b,go,act){t.push({t:x,m:m,b:b,go:go,act:act})}
-    S.pend.forEach(function(z){if(r==='gabriel')add('Liberar o acesso de '+z.nome.split(' ')[0],'cadastro novo · aguardando liberação','Revisar cadastro','','ppopen:'+z.id)});
+    if(r==='gabriel'||r==='padre')S.cads.filter(function(z){return z.situacao==='pend'}).forEach(function(z){add('Liberar o acesso de '+esc(z.nome.split(' ')[0]),'cadastro novo · aguardando liberação','Revisar cadastro','','ppopen:cad'+z.id)});
     S.dv.forEach(function(z){if(!z.dr)return;var ot=z.dr.by==='gabriel'?'dionisio':'gabriel';
-      if(z.st==='rev'&&r===ot)add('Revisar a resposta de '+NM[z.dr.by]+' para '+z.who,'dúvida · aguardando sua revisão','Revisar','','dvopen:'+z.id);
-      if(z.st==='chg'&&r===z.dr.by)add('Ver as sugestões de '+NM[ot]+' para '+z.who,'dúvida · aguardando sua decisão','Ver sugestões','','dvopen:'+z.id)});
+      if(z.st==='rev'&&r===ot)add('Revisar a resposta de '+NM[z.dr.by]+' para '+esc(z.who),'dúvida · aguardando sua revisão','Revisar','','dvopen:'+z.id);
+      if(z.st==='chg'&&r===z.dr.by)add('Ver as sugestões de '+NM[ot]+' para '+esc(z.who),'dúvida · aguardando sua decisão','Ver sugestões','','dvopen:'+z.id)});
     var nw=S.dv.filter(function(z){return z.st==='wait'}).length;
     if((r==='gabriel'||r==='dionisio')&&nw)add('Responder '+nw+(nw>1?' dúvidas':' dúvida')+' de catecúmenos','catequese · aguardando resposta','Abrir dúvidas','catequese:3');
-    dms().forEach(function(z){if(z.by!==r)return;var n=z.n.toLowerCase();
+    dms().forEach(function(z){if(z.by!==S.uid)return;var n=esc(z.n.toLowerCase());
       if(z.s==='pix')add('Enviar os dados de pagamento: '+n,'compra abençoada · Gabriel faz o pagamento','Enviar dados','','rdopen:'+z.id);
       if(z.s==='caminho'&&!z.nota)add('Enviar a nota: '+n,'pagamento feito · cuide da entrega','Enviar a nota','','rdopen:'+z.id)});
     if(r==='gabriel'){
-      S.pl.forEach(function(n,i){add('Lançar na planilha de fluxo de caixa: '+String(n).toLowerCase(),'pagamento registrado agora','Marcar como feito','','donetask:'+i)});
-      dms().forEach(function(z){var n=z.n.toLowerCase();
-        if(z.s==='analise')add('Analisar a demanda: '+n,'pedido de '+z.who+' · '+z.d,'Analisar','','rdopen:'+z.id);
+      S.pl.forEach(function(p){add('Lançar na planilha de fluxo de caixa: '+esc(String(p.n).toLowerCase()),'pagamento registrado'+(p.d?' em '+fmtD(p.d):''),'Marcar como feito','','donetask:'+p.id)});
+      dms().forEach(function(z){var n=esc(z.n.toLowerCase()),w=esc(z.who);
+        if(z.s==='analise')add('Analisar a demanda: '+n,'pedido de '+w+' · '+z.d,'Analisar','','rdopen:'+z.id);
         if(z.s==='aval')add('Avaliar os orçamentos: '+n,z.q.length+(z.q.length>1?' orçamentos':' orçamento')+' · aguardando você','Avaliar','','cqopen:'+z.id);
-        if(z.s==='bencao')add('Consultar o padre e registrar a bênção: '+n,'demanda de '+z.who+' · aguardando você','Registrar a bênção','','rdopen:'+z.id);
+        if(z.s==='bencao')add('Consultar o padre e registrar a bênção: '+n,'demanda de '+w+' · aguardando você','Registrar a bênção','','rdopen:'+z.id);
         if(z.s==='caminho')add('Registrar o recebimento: '+n,(z.nota?'nota enviada':'ainda sem nota')+' · confirmar a chegada','Registrar recebimento','','rdopen:'+z.id);
-        if(z.s==='pagar')add('Registrar o pagamento: '+n,'dados de pagamento de '+z.who+' recebidos','Registrar pagamento','','rdopen:'+z.id);
+        if(z.s==='pagar')add('Registrar o pagamento: '+n,'dados de pagamento de '+w+' recebidos','Registrar pagamento','','rdopen:'+z.id);
         if(z.s==='orc'&&!z.rec)add('Aceitar ou recusar a demanda: '+n,'você é o orçamentista','Responder','','cqopen:'+z.id);
-        if(z.s==='cot')add('Registrar os orçamentos: '+n,z.q.length+' registrados','Registrar','','cqopen:'+z.id)})
-
-    }else if(r==='dionisio'){
-
-
+        if(z.s==='cot')add('Registrar os orçamentos: '+n,z.q.length+' registrados','Registrar','','cqopen:'+z.id)});
     }else if(r==='padre'){
-      add('Agendar a recepção de Helena','aguardando a data','Agendar','cronograma:0');
-    }else if(r==='membro'){
-
-      var age=EV.filter(function(z){return z.id==='ag'})[0];if(age&&vis(age)&&!itemsOf('ag').some(function(z){return z.rb===r}))add('Escolher um item para o ágape de domingo','ágape de dom 13/12','Escolher um item','','agopen:ag');
-    }else if(r==='catec'){
-      var ec=EV.filter(function(z){return z.id==='c1'})[0],dm=ec&&effDay(ec)==='d';add('Entrar na aula de '+(dm?'domingo':'sábado'),dm?'dom 13/12 · 18h':'sáb 12/12 · 14h','Entrar na chamada','catequese:1');
-    }else if(r==='coro'){
-      add('Ensaiar o Hino Querubínico','antes da Liturgia de domingo','Abrir modo leitura','coro:1');
+      S.cats.filter(function(o){return o.etapa==='Pronta para a recepção'}).forEach(function(o){add('Agendar a recepção de '+esc(o.nome.split(' ')[0]),'pronta para a recepção','Agendar','cronograma:0')});
     }else if(r==='orc'){
-      dms().forEach(function(z){var n=z.n.toLowerCase();
+      dms().forEach(function(z){var n=esc(z.n.toLowerCase());
         if(z.s==='orc'&&!z.rec)add('Aceitar ou recusar a demanda: '+n,'aprovada por Gabriel','Responder','','cqopen:'+z.id);
-        if(z.s==='cot')add('Registrar os orçamentos: '+n,z.q.length+' registrados','Registrar','','cqopen:'+z.id)})
+        if(z.s==='cot')add('Registrar os orçamentos: '+n,z.q.length+' registrados','Registrar','','cqopen:'+z.id)});
     }
-    S.tk.filter(function(z){return z.to===r&&!z.done}).forEach(function(z){add(z.t,z.pz?'prazo '+z.pz.slice(8,10)+'/'+z.pz.slice(5,7):'da equipe','Marcar como feito','','tkdone:'+z.id)});
+    if(!admin()){
+      var age=EV.filter(function(z){return z.ty==='agape'&&z.d>=TODAY&&vis(z)}).sort(byD)[0];
+      if(age&&!itemsOf(age.id).some(function(z){return z.rb===S.uid}))add('Escolher um item para o ágape','ágape de '+dlab(age.d),'Escolher um item','','agopen:'+age.id);
+    }
+    if(isCat(r)){var ec=EV.filter(function(z){return z.ty==='cat'&&z.hs&&upc(z)}).sort(byD)[0];if(ec){var mo=mOpen(ec);if(mo.s||mo.d)add('Entrar na aula de '+(effDay(ec)==='d'?'domingo':'sábado'),esc(ec.n),'Entrar na chamada','catequese:1')}}
+    if(r==='coro'){var nl=EV.filter(function(z){return z.ty==='lit'&&z.d>=TODAY}).sort(byD)[0];if(nl)add('Ensaiar os cantos da Liturgia','Divina Liturgia de '+dlab(nl.d),'Abrir modo leitura','coro:1')}
+    S.tk.filter(function(z){return (z.to===r||z.uid===S.uid)&&!z.done}).forEach(function(z){add(esc(z.t),z.pz?'prazo '+z.pz.slice(8,10)+'/'+z.pz.slice(5,7):'da equipe','Marcar como feito','','tkdone:'+z.id)});
     return t;
   }
   function tgt(x){return x.act?'data-act="'+x.act+'"':'data-go="'+x.go+'"'}
-  function pend(r){
-    var D=dms();function cn(st){return D.filter(function(z){return z.s===st}).length}
-    if(r==='gabriel')return (cn('analise')?[cn('analise')+' demanda(s) para analisar']:[]).concat(cn('aval')?[cn('aval')+' para avaliar orçamentos']:[],cn('bencao')?['1 bênção para registrar']:[],['1 leitura para revisar']);
-    if(r==='dionisio')return ['3 dúvidas abertas','1 leitura para revisar'];
-    if(r==='padre')return ['1 recepção para agendar'];
-    if(r==='orc')return D.filter(function(z){return (z.s==='orc'&&!z.rec)||z.s==='cot'}).length?['Demanda para orçamento']:[];
-    if(r==='catec')return ['Aula de hoje às 14h'];
-    return [];
-  }
   var LOGO='img/selo-192.png';
-  function seedDm(){return [
-    {id:'dm1',n:'Turíbulo novo',who:'Ana',by:'membro',d:'27/11',s:'bencao',rec:false,ap:false,q:[
-      {id:'q1',emp:'Empresa A',site:'www.empresa-a.com.br',ig:'@empresaa',tel:'(71) 90000-0001',pr:'R$ 1.280',ds:'Descrição do item e das condições da proposta.',pz:'12 dias',r:'ok'},
-      {id:'q2',emp:'Empresa B',site:'www.empresa-b.com.br',ig:'@empresab',tel:'(71) 90000-0002',pr:'R$ 1.340',ds:'Descrição do item e das condições da proposta.',pz:'7 dias',r:'no'},
-      {id:'q3',emp:'Empresa C',site:'www.empresa-c.com.br',ig:'@empresac',tel:'(71) 90000-0003',pr:'R$ 1.450',ds:'Descrição do item e das condições da proposta.',pz:'15 dias',r:'no'}]},
-    {id:'dm2',n:'Livros para a biblioteca da catequese',who:'João',by:'',d:'30/11',s:'analise',rec:false,ap:false,q:[]}]}
   var IDX={analise:1,neg:1,orc:2,cot:3,aval:4,bencao:5,bneg:5,pix:6,pagar:7,caminho:8,fim:9};
   function dms(){return S.rd}
   function esc(t){return String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
   function tdays(z){var a=Date.UTC(+TODAY.slice(0,4),+TODAY.slice(5,7)-1,+TODAY.slice(8,10)),b=Date.UTC(+z.del.slice(0,4),+z.del.slice(5,7)-1,+z.del.slice(8,10));return 15-Math.round((a-b)/864e5)}
   function trashed(){return S.trash.filter(function(z){return tdays(z)>0})}
-  var NM={padre:'Padre',gabriel:'Gabriel',dionisio:'Dionísio',membro:'Ana',catec:'Catecúmeno',coro:'Marta',orc:'Orçamentista'};
-  function itemsOf(id){return S.itm[id]||(S.itm[id]=[{id:'i'+id,n:'Prósfora',r:'',fx:1}])}
-  function seedCats(){var T='Triagem concluída',C='Em catequese';return [
-    {id:'c1',nome:'Ana Souza',email:'ana.souza@exemplo.com',contato:'(71) 90000-0001',local:'Salvador, BA, Brasil',status:'Ser recebido',trad:'Igreja Romana',nasc:'2002-03-14',atrib:'Amigo',entrada:'2025-10-28',dia:'s',etapa:T},
-    {id:'c2',nome:'Pedro Alves',email:'pedro.alves@exemplo.com',contato:'(71) 90000-0002',local:'Feira de Santana, BA, Brasil',status:'Ser recebido',trad:'Igreja Batista',nasc:'1997-07-02',atrib:'Instagram',entrada:'2026-04-03',dia:'d',etapa:C},
-    {id:'c3',nome:'Irene Costa',email:'irene.costa@exemplo.com',contato:'(71) 90000-0003',local:'Salvador, BA, Brasil',status:'Aprender mais',trad:'Pentecostalismo',nasc:'1995-11-23',atrib:'Amigo',entrada:'2026-02-10',dia:'s',etapa:C},
-    {id:'c4',nome:'Marcos Lima',email:'marcos.lima@exemplo.com',contato:'(71) 90000-0004',local:'Vitória da Conquista, BA, Brasil',status:'Ser recebido',trad:'Não denominacional',nasc:'1972-05-30',atrib:'Site',entrada:'2025-01-15',dia:'d',etapa:C},
-    {id:'c5',nome:'Lucas Ribeiro',email:'lucas.ribeiro@exemplo.com',contato:'(71) 90000-0005',local:'Aracaju, SE, Brasil',status:'Aprender mais',trad:'Matriz Africana',nasc:'1999-09-09',atrib:'Instagram',entrada:'2025-11-09',dia:'s',etapa:C},
-    {id:'c6',nome:'Clara Nunes',email:'clara.nunes@exemplo.com',contato:'(71) 90000-0006',local:'Salvador, BA, Brasil',status:'Ser recebido',trad:'Neopentecostalismo',nasc:'2007-01-18',atrib:'Instagram',entrada:'2026-06-21',dia:'d',etapa:T},
-    {id:'c7',nome:'Helena Duarte',email:'helena.duarte@exemplo.com',contato:'(71) 90000-0007',local:'Belém, PA, Brasil',status:'Ser recebido',trad:'Igreja Romana',nasc:'2004-06-27',atrib:'Amigo',entrada:'2026-08-23',dia:'s',etapa:'Pronta para a recepção'}]}
+  var NM={padre:'Padre',gabriel:'Gabriel',dionisio:'Dionísio',membro:'Membro',catec:'Catecúmeno',coro:'Coro',orc:'Orçamentista'};
+  function itemsOf(id){return S.itm[id]||(S.itm[id]=[{id:'p'+id,n:'Prósfora',r:'',fx:1}])}
   var PST=['Ser recebido','Aprender mais','Já sou recebido'],PTR=['Igreja Romana','Igreja Batista','Pentecostalismo','Neopentecostalismo','Matriz Africana','Não denominacional','Outra'],PAT=['Instagram','Amigo','Site','Outro'];
-  function pfOf(r){return r==='membro'?S.cats[0]:r==='catec'?S.cats[1]:S.pf[r]}
+  function pfOf(r){return S.me||{nome:'',email:''}}
   function isCat(r){return r==='membro'||r==='catec'}
-  function pfKey(r){var o=pfOf(r);return o.id||r}
-  function avatar(o,key,cls){var ph=S.photo[key];return ph?'<img class="av '+(cls||'')+'" src="'+ph+'" alt="">':'<span class="av '+(cls||'')+'" aria-hidden="true">'+esc(o.nome.charAt(0))+'</span>'}
+  function pfKey(r){return S.uid}
+  function avatar(o,key,cls){var ph=o.foto||S.photo[key];return ph?'<img class="av '+(cls||'')+'" src="'+ph+'" alt="">':'<span class="av '+(cls||'')+'" aria-hidden="true">'+esc(o.nome.charAt(0))+'</span>'}
   function whoHtml(){var o=pfOf(S.role);return avatar(o,pfKey(S.role))+'<span>'+esc(o.nome.split(' ')[0])+'</span>'}
   function fmtD(i){return i?i.slice(8,10)+'/'+i.slice(5,7)+'/'+i.slice(0,4):''}
-  function cqOf(o){var past=EV.filter(function(z){return z.ty==='cat'&&z.d<TODAY}).sort(function(p,q){return p.d<q.d?1:-1}).map(function(z){return z.n}),k=(+o.id.slice(1))%3;return past.slice(k,k+3)}
+  function cqOf(o){var ids={};S.prs.forEach(function(x){if(x.u===o.id)ids[x.ev]=1});if(o.id===S.uid)Object.keys(S.pres).forEach(function(k){ids[k]=1});return EV.filter(function(z){return ids[z.id]}).sort(byD).map(function(z){return z.n})}
   function ageOf(n){if(!n)return '';var a=+TODAY.slice(0,4)-+n.slice(0,4);if(TODAY.slice(5)<n.slice(5))a--;return a}
-  function infoRows(o,gest){return qrow('E-mail',esc(o.email))+qrow('Contato',esc(o.contato))+qrow('Local',esc(o.local))+(o.status?qrow('Nascimento',o.nasc?fmtD(o.nasc)+' · '+ageOf(o.nasc)+' anos':'—')+qrow('Tradição prévia',esc(o.trad))+qrow('Como conheceu',esc(o.atrib))+qrow('Entrada no catecumenato',fmtD(o.entrada))+qrow('Horário da catequese',o.dia==='s'?'Sábado 14h':'Domingo 18h')+(gest?qrow('Etapa',o.etapa):''):'')}
+  function infoRows(o,gest){return qrow('E-mail',esc(o.email))+qrow('Contato',esc(o.contato))+qrow('Local',esc(o.local))+(isCat(o.papel)||o.status?qrow('Nascimento',o.nasc?fmtD(o.nasc)+' · '+ageOf(o.nasc)+' anos':'—')+qrow('Tradição prévia',esc(o.trad))+qrow('Como conheceu',esc(o.atrib))+qrow('Entrada no catecumenato',fmtD(o.entrada))+qrow('Horário da catequese',o.dia==='d'?'Domingo 18h':'Sábado 14h')+(gest?qrow('Etapa',esc(o.etapa)):''):'')}
+  function msgBox(){return S.msg?'<div class="'+(S.msg.ok?'ok':'hint err')+'" role="status">'+esc(S.msg.t)+'</div>':''}
   function profPage(){
     var r=S.role,o=pfOf(r),key=pfKey(r),cat=isCat(r),back='<button class="btn sm" type="button" data-act="profback">‹ Voltar</button>';
     if(S.pfe){
-      var f='<div class="kt fm"><b>Editar perfil</b><span class="k-lbl">Nome</span><input id="pf-nome" type="text" value="'+esc(o.nome)+'"><span class="k-lbl">E-mail</span><input id="pf-email" type="text" value="'+esc(o.email)+'"><span class="k-lbl">Contato</span><input id="pf-contato" type="text" value="'+esc(o.contato)+'"><span class="k-lbl">Local</span><input id="pf-local" type="text" value="'+esc(o.local)+'">';
+      var f='<div class="kt fm"><b>Editar perfil</b><span class="k-lbl">Nome</span><input id="pf-nome" type="text" value="'+esc(o.nome)+'"><span class="k-lbl">E-mail (também é o seu login)</span><input id="pf-email" type="email" value="'+esc(o.email)+'"><span class="k-lbl">Contato</span><input id="pf-contato" type="text" value="'+esc(o.contato)+'"><span class="k-lbl">Local</span><input id="pf-local" type="text" value="'+esc(o.local)+'">';
       if(cat){
         function sel(id,L,v){return '<select id="'+id+'">'+L.map(function(x){return '<option'+(x===v?' selected':'')+'>'+x+'</option>'}).join('')+'</select>'}
         f+='<span class="k-lbl">Data de nascimento</span><input id="pf-nasc" type="date" max="'+TODAY+'" value="'+(o.nasc||'')+'"><span class="k-lbl">Status</span>'+sel('pf-status',PST,o.status)+'<span class="k-lbl">Tradição prévia</span>'+sel('pf-trad',PTR,o.trad)+'<span class="k-lbl">Como conheceu a missão</span>'+sel('pf-atrib',PAT,o.atrib);
       }
-      return back+f+'</div><div class="row2"><button class="btn primary" type="button" data-act="pfsave">Salvar</button><button class="btn" type="button" data-act="pfcancel">Cancelar</button></div>';
+      return back+f+'</div>'+msgBox()+'<div class="row2"><button class="btn primary" type="button" data-act="pfsave">Salvar</button><button class="btn" type="button" data-act="pfcancel">Cancelar</button></div>';
     }
-    var h=back+'<div class="kt pfh">'+avatar(o,key,'lg')+'<b>'+esc(o.nome)+'</b><span class="ev-sub">'+NM2[r]+'</span>'+(cat?'<div class="tags"><span class="chip">'+o.status+'</span></div>':'')+'<div class="row2"><button class="btn sm" type="button" data-act="pfedit">Editar perfil</button><label class="btn sm" for="pf-photo">'+(S.photo[key]?'Trocar foto':'Adicionar foto')+'</label><input id="pf-photo" type="file" accept="image/*" hidden></div></div>';
+    if(S.pws)return back+'<div class="kt fm"><b>Trocar a senha</b><span class="k-lbl">Nova senha</span><input id="pw-1" type="password" autocomplete="new-password"><span class="k-lbl">Repita a nova senha</span><input id="pw-2" type="password" autocomplete="new-password"><span class="ev-sub">Pelo menos 8 caracteres.</span></div>'+msgBox()+'<div class="row2"><button class="btn primary" type="button" data-act="pwsave">Salvar senha</button><button class="btn" type="button" data-act="pwcancel">Cancelar</button></div>';
+    var h=back+'<div class="kt pfh">'+avatar(o,key,'lg')+'<b>'+esc(o.nome)+'</b><span class="ev-sub">'+NM2[r]+'</span>'+(cat&&o.status?'<div class="tags"><span class="chip">'+esc(o.status)+'</span></div>':'')+'<div class="row2"><button class="btn sm" type="button" data-act="pfedit">Editar perfil</button><label class="btn sm" for="pf-photo">'+(o.foto?'Trocar foto':'Adicionar foto')+'</label><input id="pf-photo" type="file" accept="image/*" hidden></div></div>'+msgBox();
     h+='<div class="kt"><span class="k-lbl">Dados do cadastro</span>'+infoRows(o,false)+'</div>';
     h+='<div class="kt"><span class="k-lbl">Aparência</span><div class="seg" role="group" aria-label="Tema"><button type="button" class="'+(S.th==='dark'?'on':'')+'" data-act="th:dark" aria-pressed="'+(S.th==='dark')+'">Escuro</button><button type="button" class="'+(S.th==='light'?'on':'')+'" data-act="th:light" aria-pressed="'+(S.th==='light')+'">Claro</button></div></div>';
-    h+='<div class="kt demo"><span class="k-lbl">Demonstração · ver o sistema como</span><div class="tags">'+ROLES.map(function(x){return '<button type="button" class="fc'+(x.id===S.role?' on':'')+'" data-r="'+x.id+'" aria-pressed="'+(x.id===S.role)+'">'+x.n+'</button>'}).join('')+'</div><span class="k-lbl" style="margin-top:12px">Horário da demonstração</span><select id="clk" aria-label="Horário da demonstração">'+CLK.map(function(c){return '<option value="'+c[0]+'"'+(c[0]===S.clk?' selected':'')+'>'+c[1]+'</option>'}).join('')+'</select><span class="ev-sub">Esta versão ainda não tem login. Troque o perfil para ver cada etapa pelos olhos de cada pessoa.</span></div>';
-    if(cat)h+='<div class="kt"><span class="k-lbl">Catequeses</span><div class="tags">'+cqOf(o).map(function(n){return '<span class="chip">'+n+'</span>'}).join('')+'</div></div>';
+    h+='<div class="kt"><span class="k-lbl">Conta</span><b>'+esc(S.email||o.email)+'</b><span class="ev-sub">É com este e-mail e a sua senha que você entra no sistema.</span><div class="row2"><button class="btn sm" type="button" data-act="pwedit">Trocar a senha</button><button class="btn sm" type="button" data-act="sair">Sair</button></div></div>';
+    if(cat){var cq=cqOf(o);h+='<div class="kt"><span class="k-lbl">Catequeses em que esteve presente</span>'+(cq.length?'<div class="tags">'+cq.map(function(n){return '<span class="chip">'+esc(n)+'</span>'}).join('')+'</div>':'<span class="ev-sub">Nenhuma presença registrada ainda.</span>')+'</div>'}
     return h+'<div class="hint">Estes dados vêm do seu cadastro. A gestão vê a ficha completa.</div>';
   }
-  var NM2={padre:'Padre',gabriel:'Gestão',dionisio:'Gestão',membro:'Membro',catec:'Catecúmeno',coro:'Coro',orc:'Orçamentista'};
-  var MOM={'Hino Querubínico':'Grande Entrada','Kinonikon':'Comunhão','Vimos a verdadeira luz':'Após a comunhão'};
+  var NM2={padre:'Padre',gabriel:'Gestão · administração',dionisio:'Gestão · catequese',membro:'Membro',catec:'Catecúmeno',coro:'Coro',orc:'Orçamentista'};
+  var PAP=NM2;
+  var TEXT={},MOM={};
   function fmtR(v){return 'R$ '+Number(v).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})}
-  function varsOf(i){var n=SONGS[i];return (S.rep&&S.rep[n])||[{id:'v1',t:'Versão 1',l:'Português'},{id:'v2',t:'Versão 2',l:'Grego'}].slice(0,1+(i%2))}
+  function varsOf(i){return (S.cant[i]&&S.cant[i].vars)||[]}
   function pcst(it){var z=it.dm&&dget(it.dm);if(!z)return 'Sem demanda';var t=z.s;return (t==='analise'||t==='orc'||t==='cot')?'Pesquisando':(t==='aval'||t==='bencao'||t==='pix'||t==='pagar')?'Processando':(t==='caminho'||t==='fim')?'Pago':'Negada'}
-  var PERF=['Membro','Catecúmeno','Coro','Orçamentista'];
+  var PERF=['membro','catec','coro','orc','dionisio','gabriel','padre'];
   function people(){
-    var r=[];
-    [['padre',['Padre']],['gabriel',['Gestão']],['dionisio',['Gestão']],['coro',['Coro']],['orc',['Orçamentista']]].forEach(function(x){var o=S.pf[x[0]];r.push({id:'r:'+x[0],nome:o.nome,email:o.email,contato:o.contato,local:o.local,perfis:x[1],acesso:'ativo'})});
-    S.cats.forEach(function(o){r.push({id:o.id,nome:o.nome,email:o.email,contato:o.contato,local:o.local,perfis:[o.id==='c1'?'Membro':'Catecúmeno'],acesso:'ativo',cat:o})});
-    S.pend.forEach(function(o){r.push({id:o.id,nome:o.nome,email:o.email,contato:o.contato,local:o.local,perfis:[],acesso:'pend',pend:o})});
-    r.forEach(function(o){if(S.pacc[o.id])o.acesso=S.pacc[o.id];if(S.pper[o.id])o.perfis=S.pper[o.id]});
+    var r=S.perfis.map(function(o){return {id:o.id,nome:o.nome,email:o.email,contato:o.contato,local:o.local,papel:o.papel,perfis:[PAP[o.papel]],acesso:o.ativo?'ativo':'off',cat:isCat(o.papel)?o:null,pf:o,foto:o.foto}});
+    S.cads.filter(function(c){return c.situacao==='pend'}).forEach(function(o){r.push({id:'cad'+o.id,nome:o.nome,email:o.email,contato:o.contato,local:o.local,perfis:[],acesso:'pend',pend:o})});
     return r;
   }
   function acL(a){return a==='ativo'?'Acesso ativo':a==='off'?'Acesso desativado':'Aguardando liberação'}
@@ -220,23 +201,23 @@
     return '<button class="btn sm" type="button" data-act="ffcancel">‹ Voltar</button><div class="kt fm"><b>'+(it?'Editar':'Novo')+'</b><span class="k-lbl">'+lb[0]+'</span><input id="ff-n" type="text" value="'+esc(v.n)+'"><span class="k-lbl">'+lb[1]+'</span><input id="ff-v" type="number" min="0" step="0.01" value="'+v.v+'"><span class="k-lbl">Prioridade (1 a 10)</span><input id="ff-pr" type="number" min="1" max="10" value="'+v.pr+'"><span class="k-lbl">'+lb[2]+'</span><input id="ff-u" type="text" value="'+esc(v.u)+'"></div><div class="row2"><button class="btn primary" type="button" data-act="ffsave:'+k+'">Salvar</button>'+(it?'<button class="btn" type="button" data-act="ffdel:'+k+':'+it.id+'">Excluir</button>':'')+'<button class="btn" type="button" data-act="ffcancel">Cancelar</button></div>'
   }
   function dget(id){return S.rd.filter(function(z){return z.id===id})[0]}
-  function seeDm(z){return S.role==='padre'||S.role==='gabriel'||S.role==='dionisio'||z.by===S.role}
+  function seeDm(z){return admin()||z.by===S.uid}
   function dstat(z){return {analise:'Aguardando análise',orc:z.rec?'Recusada, aguardando outro orçamentista':'Aguardando o orçamentista',cot:'Cotando',aval:'Aguardando avaliação',bencao:'Aguardando a bênção',pix:'Aguardando dados de pagamento',pagar:'Aguardando pagamento',caminho:'A caminho',fim:'Recebida',neg:'Negada',bneg:z.ap?'Apelação enviada':'Bênção negada'}[z.s]}
-  function myturn(z){var r=S.role,t=z.s;if(z.by===r&&(t==='pix'||(t==='caminho'&&!z.nota)))return true;if(r==='gabriel')return t==='caminho'||t==='analise'||t==='aval'||t==='bencao'||t==='pagar'||(t==='orc'&&!z.rec)||t==='cot';if(r==='orc')return (t==='orc'&&!z.rec)||t==='cot';return false}
-  function dact(z){return {analise:'Analisar o pedido de '+z.who,orc:'Aceitar ou recusar a demanda',cot:'Registrar os orçamentos',aval:'Avaliar os orçamentos',bencao:'Registrar a bênção do padre',pix:'Enviar os dados de pagamento',pagar:'Registrar o pagamento',caminho:(z.by===S.role&&!z.nota)?'Cuidar da entrega e enviar a nota':'Registrar que o recurso chegou à missão'}[z.s]}
+  function myturn(z){var r=S.role,t=z.s;if(z.by===S.uid&&(t==='pix'||(t==='caminho'&&!z.nota)))return true;if(r==='gabriel')return t==='caminho'||t==='analise'||t==='aval'||t==='bencao'||t==='pagar'||(t==='orc'&&!z.rec)||t==='cot';if(r==='orc')return (t==='orc'&&!z.rec)||t==='cot';return false}
+  function dact(z){return {analise:'Analisar o pedido de '+z.who,orc:'Aceitar ou recusar a demanda',cot:'Registrar os orçamentos',aval:'Avaliar os orçamentos',bencao:'Registrar a bênção do padre',pix:'Enviar os dados de pagamento',pagar:'Registrar o pagamento',caminho:(z.by===S.uid&&!z.nota)?'Cuidar da entrega e enviar a nota':'Registrar que o recurso chegou à missão'}[z.s]}
   function dchip(z){return '<span class="chip'+(myturn(z)?' hi':'')+'">'+dstat(z)+'</span>'}
-  function dmRow(z,at){at=at||'data-rd';var mine=z.by===S.role,n=z.q.length;return '<div class="kt" '+at+'="'+z.id+'" role="button" tabindex="0"><span class="k-lbl">'+(mine?'Sua demanda':'de '+z.who)+' · '+z.d+'</span><b>'+z.n+'</b>'+dchip(z)+(n&&at==='data-cq'?'<span class="ev-sub">'+n+(n>1?' orçamentos':' orçamento')+'</span>':'')+'</div>'}
-  function dmHero(z,at){return '<div class="kc k1" '+(at||'data-rd')+'="'+z.id+'" role="button" tabindex="0"><span class="k-tag">Sua vez</span><div class="k-t">'+z.n+'</div><div class="k-line">'+dact(z)+'</div><span class="k-sm n">Abrir</span></div>'}
+  function dmRow(z,at){at=at||'data-rd';var mine=z.by===S.uid,n=z.q.length;return '<div class="kt" '+at+'="'+z.id+'" role="button" tabindex="0"><span class="k-lbl">'+(mine?'Sua demanda':'de '+esc(z.who))+' · '+z.d+'</span><b>'+esc(z.n)+'</b>'+dchip(z)+(n&&at==='data-cq'?'<span class="ev-sub">'+n+(n>1?' orçamentos':' orçamento')+'</span>':'')+'</div>'}
+  function dmHero(z,at){return '<div class="kc k1" '+(at||'data-rd')+'="'+z.id+'" role="button" tabindex="0"><span class="k-tag">Sua vez</span><div class="k-t">'+esc(z.n)+'</div><div class="k-line">'+dact(z)+'</div><span class="k-sm n">Abrir</span></div>'}
   function dmList(list,empty,at){var f=list.filter(myturn)[0],h='';if(f)h+=dmHero(f,at);var rest=list.filter(function(z){return z!==f});h+=rest.map(function(z){return dmRow(z,at)}).join('');if(!list.length)h+='<div class="card empty">'+empty+'</div>';return h}
   function qrow(l,v){return v?'<div class="qrow"><span>'+l+'</span><b>'+v+'</b></div>':''}
-  function qCard(z,x,ctl){var tg=x.r==='ok'?'<span class="chip hi">Aprovado</span>':x.r==='no'?'<span class="chip">Não aprovado</span>':'';return '<div class="kt"><span class="k-lbl">Orçamento</span><b>'+x.emp+'</b><b class="qv">'+x.pr+'</b>'+tg+(x.ds?'<span class="ev-sub">'+x.ds+'</span>':'')+qrow('Prazo de entrega',x.pz)+qrow('Site',x.site)+qrow('Instagram',x.ig)+qrow('Telefone',x.tel)+(ctl||'')+'</div>'}
+  function qCard(z,x,ctl){var tg=x.r==='ok'?'<span class="chip hi">Aprovado</span>':x.r==='no'?'<span class="chip">Não aprovado</span>':'';return '<div class="kt"><span class="k-lbl">Orçamento</span><b>'+esc(x.emp)+'</b><b class="qv">'+esc(x.pr)+'</b>'+tg+(x.ds?'<span class="ev-sub">'+esc(x.ds)+'</span>':'')+qrow('Prazo de entrega',esc(x.pz))+qrow('Site',esc(x.site))+qrow('Instagram',esc(x.ig))+qrow('Telefone',esc(x.tel))+(ctl||'')+'</div>'}
   function tline(z){var cur=IDX[z.s],bad=z.s==='neg'||z.s==='bneg';return '<div class="kt"><span class="k-lbl">Andamento</span><ol class="tl">'+STEPS.map(function(t,i){var st=bad&&i===cur?'x':(i<cur||z.s==='fim')?'done':(i===cur&&!bad)?'now':'';return '<li class="'+st+'"><span></span>'+t+(i===5?' <em>registrada por Gabriel</em>':'')+'</li>'}).join('')+'</ol></div>'}
 
 
   function dlab(i){var p=i.split('-'),d=new Date(Date.UTC(+p[0],+p[1]-1,+p[2]));return WD[d.getUTCDay()]+' '+p[2]+'/'+p[1]}
   function fc(e){return e.ty==='lit'?LC.filter(function(x){return x.d===e.d})[0]:null}
   function head(e,nx){
-    var dup=e.n===TY[e.ty],c=fc(e),lbl=TY[e.ty],title=e.n,sub=e.sub;
+    var dup=e.n===TY[e.ty],c=fc(e),lbl=TY[e.ty],title=esc(e.n),sub=esc(e.sub);
     if(e.ty==='lit')return {lbl:'',title:(nx?'Próxima ':'')+TY.lit,fest:c?c.n:'',festd:c?c.d:'',sub:sub};
     if(dup){
       if(c)title=c.n;
@@ -250,16 +231,16 @@
   function evTile(e,adm,nx){
     var h=head(e,nx),x='<div class="kt ev" data-ev="'+e.id+'" role="button" tabindex="0"><div class="ev-d">'+(e.hs?(isAdm()?'<span class="h2">sáb 14h</span><span class="h2">dom 18h</span>':'<span class="h2">'+(effDay(e)==='s'?'sáb 14h':'dom 18h')+'</span>'):'<b'+(e.t.length>3?' class="lg"':'')+'>'+e.t+'</b>')+'</div><div class="ev-b">'+(h.lbl?'<span class="k-lbl">'+h.lbl+'</span>':'')+'<b>'+h.title+'</b>'+(h.fest?'<span class="ev-fest lcl" data-lc="'+h.festd+'" role="button" tabindex="0">'+h.fest+' ›</span>':'');
     if(h.sub)x+='<span class="ev-sub">'+h.sub+'</span>';
-    if(e.ds)x+='<span class="ev-sub">'+e.ds+'</span>';
-    if(e.w)x+='<span class="ev-sub">'+e.w+'</span>';
+    if(e.ds)x+='<span class="ev-sub">'+esc(e.ds)+'</span>';
+    if(e.w)x+='<span class="ev-sub">'+esc(e.w)+'</span>';
     var mt=e.ty==='cat'&&e.hs&&upc(e)?mbtn(e):'';
     return x+(mt?'<div class="row2">'+resp(e)+mt+'</div>':resp(e))+'</div></div>';
   }
   function evHero(e,adm){
     var h=head(e,0),x='<div class="kc k1" data-ev="'+e.id+'" role="button" tabindex="0"><span class="k-tag">'+(e.hs?'Próxima catequese':'Próximo'+(h.lbl?' · '+h.lbl:''))+'</span><div class="k-t">'+h.title+'</div>'+(h.fest?'<div class="k-fest lcl" data-lc="'+h.festd+'" role="button" tabindex="0">'+h.fest+' ›</div>':'')+'<div class="k-when">'+when(e)+'</div>';
     if(h.sub)x+='<div class="k-line">'+(e.ty==='agape'?'Após ':'')+h.sub+'</div>';
-    if(e.hs&&e.ds)x+='<div class="k-line">'+e.ds+'</div>';
-    if(e.w)x+='<div class="k-where">'+e.w+'</div>';
+    if(e.hs&&e.ds)x+='<div class="k-line">'+esc(e.ds)+'</div>';
+    if(e.w)x+='<div class="k-where">'+esc(e.w)+'</div>';
     var mt=e.hs&&upc(e)?mbtn(e):'';
     return x+(mt?'<div class="row2">'+resp(e)+mt+'</div>':resp(e))+'</div>';
   }
@@ -270,34 +251,41 @@
     return '<div class="row2 evbar"><button class="btn sm" type="button" data-act="evcancel">‹ Cancelar</button></div><div class="kt fm"><b>'+(isNew?'Novo evento':'Editar evento')+'</b><span class="k-lbl">Tipo</span><select id="f-ty">'+['lit','cat','rec','agape','out'].map(o).join('')+'</select>'+f('Título','f-n',e.n)+f('Data','f-d',e.d,'date')+f('Horário','f-t',e.t)+f('Local','f-w',e.w)+f('Descrição','f-ds',e.ds)+'</div><button class="btn primary wide" type="button" data-act="evsave">Salvar</button>';
   }
 
+  function presLink(e){return location.href.split('#')[0]+'#p/'+e.id}
   function presBlock(e,adm){
-    var lk=S.link[e.id],pr=S.pres[e.id],code='sistema/p/'+e.id.replace(/[^a-z0-9]/g,'').slice(-4)+'k7m';
+    var lk=S.link[e.id],pr=S.pres[e.id],code=presLink(e).replace(/^https?:\/\//,'');
     if(adm){
-      if(lk==='on')return '<div class="kt"><span class="k-lbl">Presença · link ativo</span><b>'+code+'</b><span class="k-num">'+(7+(pr?1:0))+'</span><span class="k-sub">presenças marcadas</span><div class="row2"><button class="btn sm" type="button" data-copy="'+location.href.split('#')[0]+'#p/'+e.id+'">Copiar link</button><button class="btn sm" type="button" data-act="endlink:'+e.id+'">Encerrar link</button></div><span class="ev-sub">Envie no chat da reunião. Cada pessoa marca uma vez e não consegue alterar.</span></div>';
+      if(lk==='on')return '<div class="kt"><span class="k-lbl">Presença · link ativo</span><span class="lnk">'+esc(code)+'</span><span class="k-num">'+presC(e.id)+'</span><span class="k-sub">presenças marcadas</span><div class="row2"><button class="btn sm" type="button" data-copy="'+presLink(e)+'">Copiar link</button><button class="btn sm" type="button" data-act="endlink:'+e.id+'">Encerrar link</button></div><span class="ev-sub">Envie no chat da reunião. Cada pessoa marca uma vez e não consegue alterar.</span></div>';
       if(lk==='off')return '<div class="kt"><span class="k-lbl">Presença</span><b>Link encerrado</b><button class="btn sm" type="button" data-act="genlink:'+e.id+'">Gerar outro link</button></div>';
       return '<div class="kt"><span class="k-lbl">Presença</span><b>Link de presença</b><span class="ev-sub">Gere o link no dia da aula e envie no chat da reunião.</span><button class="btn primary" type="button" data-act="genlink:'+e.id+'">Gerar link</button></div>';
     }
     if(pr)return '<div class="kt"><span class="k-lbl">Presença</span><b>Registrada às '+pr+'</b><span class="ev-sub">Não dá para alterar.</span></div>';
-    if(lk==='on')return '<div class="kc k1"><span class="k-tag">Link do chat da reunião</span><div class="k-t">Marcar presença</div><div class="k-line">'+e.n+'</div><button class="k-go" type="button" data-act="mark:'+e.id+'">Estou presente</button></div>';
+    if(lk==='on')return '<div class="kc k1"><span class="k-tag">Link do chat da reunião</span><div class="k-t">Marcar presença</div><div class="k-line">'+esc(e.n)+'</div><button class="k-go" type="button" data-act="mark:'+e.id+'">Estou presente</button></div>';
     if(lk==='off')return '<div class="kt"><span class="k-lbl">Presença</span><span class="ev-sub">O link desta aula foi encerrado.</span></div>';
     return '';
   }
   /* Reunião e agenda: link gerado pelo sistema para cada horário, e o encontro no Google Calendar. */
   function meetBlock(e,adm){
     var sl=adm?['s','d']:[effDay(e)];
-    return '<div class="kt" data-agenda="'+e.id+'"><span class="k-lbl">Reunião e agenda</span>'+sl.map(function(s){var u=AG.meet(e,s);return '<b>'+DL(s)+' · '+(s==='s'?'Gabriel':'Dionísio')+'</b>'+(adm?'<span class="lnk">'+u+'</span>':'')+'<div class="row2"><a class="btn sm" href="'+AG.gcal(e,s)+'" target="_blank" rel="noopener">Adicionar ao Google Calendar</a>'+(adm?'<button class="btn sm" type="button" data-copy="'+u+'">Copiar link da reunião</button>':'')+'</div>'}).join('')+'<span class="ev-sub">O link de cada reunião é gerado automaticamente. Ele vai junto no Google Calendar.</span></div>';
+    return '<div class="kt" data-agenda="'+e.id+'"><span class="k-lbl">Reunião e agenda</span>'+sl.map(function(s){var u=AG.meet(e,s);return '<b>'+DL(s)+' · '+(s==='s'?NM.gabriel:NM.dionisio)+'</b>'+(adm?'<span class="lnk">'+u+'</span>':'')+'<div class="row2"><a class="btn sm" href="'+AG.gcal(e,s)+'" target="_blank" rel="noopener">Adicionar ao Google Calendar</a>'+(adm?'<button class="btn sm" type="button" data-copy="'+u+'">Copiar link da reunião</button>':'')+'</div>'}).join('')+'<span class="ev-sub">O link de cada reunião é gerado automaticamente. Ele vai junto no Google Calendar.</span></div>';
   }
   /* Slides e resumo: só leitura, dentro do app. */
-  function slidesOf(e){var t=e.n;return [{t:t,b:['Catequese da Missão Ortodoxa da Bahia'+(e.ds?' · '+e.ds:'')]},{t:'O que veremos',b:['O ensinamento da Igreja sobre '+t.toLowerCase()+'.','O que dizem a Escritura e os Padres.','Como isso aparece na vida da Igreja.']},{t:'Para guardar',b:['Ler o resumo durante a semana.','Anotar as dúvidas e enviar em Dúvidas.']}]}
+  /* Slides: no material da aula, cada slide é separado por uma linha com ---; a primeira linha é o título. */
+  function slidesOf(e){var m=S.mats[e.id];if(!m||!m.slides)return [];return m.slides.split(/\n\s*-{3,}\s*\n/).map(function(b){var l=b.split('\n').map(function(x){return x.trim()}).filter(Boolean);return {t:esc(l[0]||''),b:l.slice(1).map(esc)}}).filter(function(s){return s.t})}
+  function paras(t){return String(t||'').split(/\n\s*\n/).map(function(p){return '<p>'+esc(p.trim()).replace(/\n/g,'<br>')+'</p>'}).join('')}
+  function fontesOf(e){var m=S.mats[e.id],ids=(m&&m.fontes)||[];return S.lib.filter(function(l){return ids.indexOf(l.id)>=0})}
   function matView(e){
     var m=S.mat;if(!m||m.id!==e.id)return '';
     var close='<button class="btn sm" type="button" data-act="matx">Fechar</button>';
+    if(m.k==='slides'&&!slidesOf(e).length)return '<div class="kt"><span class="k-lbl">Slides</span><span class="ev-sub">Os slides desta aula ainda não foram publicados.</span><div class="row2">'+close+'</div></div>';
     if(m.k==='slides'){var sl=slidesOf(e),i=Math.max(0,Math.min(sl.length-1,m.i||0)),s=sl[i];return '<div class="kt prot" data-prot="1"><span class="k-lbl">Slides · só leitura no app</span><div class="sld"><span class="sn">'+(i+1)+' / '+sl.length+'</span><b>'+s.t+'</b>'+s.b.map(function(x){return '<span>'+x+'</span>'}).join('')+'</div><div class="row2"><button class="btn sm" type="button" data-act="sl:-1"'+(i===0?' disabled':'')+'>‹ Anterior</button><button class="btn sm" type="button" data-act="sl:1"'+(i===sl.length-1?' disabled':'')+'>Próximo ›</button>'+close+'</div><span class="ev-sub">Este material não pode ser baixado nem compartilhado.</span></div>'}
-    if(m.k==='resumo')return '<div class="kt prot rsm" data-prot="1"><span class="k-lbl">Resumo · só leitura no app</span><b>'+e.n+'</b><p>Neste encontro tratamos de “'+e.n+'”'+(e.ds?' ('+e.ds+')':'')+'. O resumo reúne os pontos principais para a leitura da semana.</p><p>Releia com calma e anote o que ficou em dúvida para perguntar ao catequista.</p><div class="row2">'+close+'</div><span class="ev-sub">Este material não pode ser baixado nem compartilhado.</span></div>';
-    return '<div class="kt"><span class="k-lbl">Fontes</span>'+S.lib.map(fonteRow).join('')+'<div class="row2">'+close+'</div><span class="ev-sub">As fontes podem ser abertas, baixadas e compartilhadas.</span></div>';
+    var mt=S.mats[e.id]||{};
+    if(m.k==='resumo')return mt.resumo?'<div class="kt prot rsm" data-prot="1"><span class="k-lbl">Resumo · só leitura no app</span><b>'+esc(e.n)+'</b>'+paras(mt.resumo)+'<div class="row2">'+close+'</div><span class="ev-sub">Este material não pode ser baixado nem compartilhado.</span></div>':'<div class="kt"><span class="k-lbl">Resumo</span><span class="ev-sub">O resumo desta aula ainda não foi publicado.</span><div class="row2">'+close+'</div></div>';
+    var fo=fontesOf(e);
+    return '<div class="kt"><span class="k-lbl">Fontes</span>'+(fo.length?fo.map(fonteRow).join(''):'<span class="ev-sub">O catequista ainda não indicou fontes para esta aula.</span>')+'<div class="row2">'+close+'</div><span class="ev-sub">As fontes podem ser abertas, baixadas e compartilhadas.</span></div>';
   }
-  function fonteRow(l){return '<div class="kt" data-fonte="'+l.id+'" style="padding:12px 0;background:none"><span class="k-lbl">'+l.ty+'</span><b>'+l.t+'</b>'+fonteBtns(l)+'</div>'}
-  function fonteBtns(l){if(!l.u)return '';var dl=l.ty!=='Link';return '<div class="row2"><a class="btn sm" href="'+l.u+'" target="_blank" rel="noopener">Abrir</a>'+(dl?'<a class="btn sm" href="'+l.u+'" download>Baixar</a>':'')+'<button class="btn sm" type="button" data-share="'+l.id+'">Compartilhar</button></div>'}
+  function fonteRow(l){return '<div class="kt" data-fonte="'+l.id+'" style="padding:12px 0;background:none"><span class="k-lbl">'+esc(l.ty)+'</span><b>'+esc(l.t)+'</b>'+fonteBtns(l)+'</div>'}
+  function fonteBtns(l){if(!l.u)return '';var dl=l.ty!=='Link',u=esc(l.u);return '<div class="row2"><a class="btn sm" href="'+u+'" target="_blank" rel="noopener">Abrir</a>'+(dl?'<a class="btn sm" href="'+u+(/\?/.test(l.u)?'&':'?')+'download=" download>Baixar</a>':'')+'<button class="btn sm" type="button" data-share="'+l.id+'">Compartilhar</button></div>'}
   function evPage(e,adm){
     var h=head(e,0),c=fc(e),v=S.rsvp[e.id];
     if(e.ty==='lit')h={lbl:TY.lit,title:c?c.n:TY.lit,sub:e.sub};
@@ -306,21 +294,23 @@
     if(adm&&S.confirmDel)x+='<div class="kt"><b>Excluir este evento?</b><span class="ev-sub">Ele some do calendário de todos. Não dá para desfazer.</span><div class="row2"><button class="btn sm" type="button" data-act="evdelno">Cancelar</button><button class="btn primary sm" type="button" data-act="evdel">Excluir</button></div></div>';
     x+='<div class="kc k1"><span class="k-tag">'+(h.lbl||TY[e.ty])+'</span><div class="k-t">'+h.title+'</div><div class="k-when">'+when(e)+'</div>';
     if(h.sub)x+='<div class="k-line">'+(e.ty==='agape'?'Após ':'')+h.sub+'</div>';
-    if(e.w)x+='<div class="k-where">'+e.w+'</div>';
+    if(e.w)x+='<div class="k-where">'+esc(e.w)+'</div>';
     x+='</div>';
+
     if(e.hs){
-      if(adm)x+='<div class="kt"><span class="k-lbl">Inscritos por horário</span><div class="frow"><span>Sábado · 14h · Gabriel</span><b>12</b></div><div class="frow"><span>Domingo · 18h · Dionísio</span><b>9</b></div></div>';
-      else{var md=myDay(),ot=md==='s'?'d':'s',al=S.alt[e.id];x+='<div class="kt"><span class="k-lbl">Seu horário</span><b>'+DL(al?ot:md)+'</b><span class="ev-sub">com '+((al?ot:md)==='s'?'Gabriel':'Dionísio')+(al?' · só esta aula':' · escolhido no cadastro')+'</span><span class="ev-sub">Não conseguiu participar no seu horário? Assista no outro.</span><button class="btn sm" type="button" data-act="alt:'+e.id+'">'+(al?'Voltar ao meu horário':'Assistir '+(ot==='s'?'no sábado 14h':'no domingo 18h'))+'</button></div>'}
+      if(adm){var ins=S.perfis.filter(function(p){return p.ativo&&isCat(p.papel)});x+='<div class="kt"><span class="k-lbl">Inscritos por horário</span><div class="frow"><span>Sábado · 14h · '+esc(NM.gabriel)+'</span><b>'+ins.filter(function(p){return p.dia!=='d'}).length+'</b></div><div class="frow"><span>Domingo · 18h · '+esc(NM.dionisio)+'</span><b>'+ins.filter(function(p){return p.dia==='d'}).length+'</b></div></div>'}
+      else{var md=myDay(),ot=md==='s'?'d':'s',al=S.alt[e.id];x+='<div class="kt"><span class="k-lbl">Seu horário</span><b>'+DL(al?ot:md)+'</b><span class="ev-sub">com '+esc((al?ot:md)==='s'?NM.gabriel:NM.dionisio)+(al?' · só esta aula':' · escolhido no cadastro')+'</span><span class="ev-sub">Não conseguiu participar no seu horário? Assista no outro.</span><button class="btn sm" type="button" data-act="alt:'+e.id+'">'+(al?'Voltar ao meu horário':'Assistir '+(ot==='s'?'no sábado 14h':'no domingo 18h'))+'</button></div>'}
     }
     if(rsv(e)){
       x+='<div class="kt"><span class="k-lbl">Vai ou não?</span>'+rsb(e)+'</div>';
-      if(adm){var q=e.c||[3,6,2,1],cc=e.c&&e.c.length===3?[Math.round(e.c[0]/3),e.c[0]-Math.round(e.c[0]/3),e.c[1],e.c[2]]:q;x+='<div class="kt"><span class="k-lbl">Confirmações</span>'+RK.map(function(k,n){return '<div class="frow"><span>'+RS[k]+'</span><b>'+(cc[n]+(v===k?1:0))+'</b></div>'}).join('')+'</div>'}
+      if(adm){var cc=rsvC(e.id);x+='<div class="kt"><span class="k-lbl">Confirmações</span>'+RK.map(function(k){return '<div class="frow"><span>'+RS[k]+'</span><b>'+cc[k]+'</b></div>'}).join('')+'</div>'}
     }
     if(c)x+='<div class="kt" data-lc="'+c.d+'" role="button" tabindex="0"><span class="k-lbl">Dia comemorado</span><b>'+esc(c.n)+'</b><span class="ev-sub">'+c.rd+'</span><span class="chip">'+FL[c.f]+'</span><span class="ev-sub">Toque para ver os detalhes do dia</span></div>';
-    if(e.ds)x+='<div class="kt"><span class="k-lbl">Sobre a aula</span><span class="ev-sub">'+e.ds+'</span></div>';
-    if(e.ty==='lit'){var ag=EV.filter(function(z){return z.ty==='agape'&&z.d===e.d})[0];if(ag&&(adm||S.rsvp[e.id]==='c'))x+='<div class="kt"><span class="k-lbl">Ágape após a Liturgia</span><b>'+(adm?(18+(goes('lit')?1:0))+' pessoas prováveis':'Itens e responsáveis')+'</b><button class="k-sm n" type="button" data-act="agopen:'+ag.id+'">Ver itens</button></div>'}
-    if(e.ty==='cat'&&!e.mat)x+='<div class="kt"><span class="k-lbl">Chamada</span><span class="ev-sub">O link da chamada fica aqui no app.</span></div>';
+    if(e.ds)x+='<div class="kt"><span class="k-lbl">Sobre a aula</span><span class="ev-sub">'+esc(e.ds)+'</span></div>';
+    if(e.ty==='lit'){var ag=EV.filter(function(z){return z.ty==='agape'&&z.d===e.d})[0];if(ag&&(adm||S.rsvp[e.id]==='c'))x+='<div class="kt"><span class="k-lbl">Ágape após a Liturgia</span><b>'+(adm?provaveis(ag)+' pessoas prováveis':'Itens e responsáveis')+'</b><button class="k-sm n" type="button" data-act="agopen:'+ag.id+'">Ver itens</button></div>'}
+    if(e.ty==='cat'&&!e.hs&&upc(e))x+='<div class="kt"><span class="k-lbl">Chamada</span><span class="ev-sub">O link da chamada fica aqui no app.</span></div>';
     if(e.hs&&upc(e)){var mo=mOpen(e),ms=adm?(mo.s?'s':mo.d?'d':''):(mo.s||mo.d?effDay(e):'');x+=(ms?'<button class="btn primary wide" type="button" data-meet="'+AG.meet(e,ms)+'">Entrar na reunião</button>':'<div class="hint">O botão da reunião aparece 30 minutos antes da aula e some 2 horas depois do início.</div>')+meetBlock(e,adm)+presBlock(e,adm)}
-    if(e.ty==='cat'&&e.mat){var ab={cq0307:1,cq0425:1,cq0627:1,cq0912:1},pl=S.play[e.id];x+='<div class="kt"><span class="k-lbl">Gravação da aula</span><div class="player'+(pl?' playing':'')+'" oncontextmenu="return false">'+(pl?'<video class="pvid" data-vid="'+e.id+'" controls autoplay playsinline controlslist="nodownload noplaybackrate noremoteplayback" disablepictureinpicture disableremoteplayback oncontextmenu="return false"></video>':'<button class="pp" type="button" data-act="play:'+e.id+'" aria-label="Assistir">▶</button><span class="ptm"> / 1:12:40</span><div class="pbar"><i></i></div>')+'</div><span class="ev-sub">Só para assistir. Não dá para baixar.</span></div><div class="kt"><span class="k-lbl">Material</span><div class="row2"><button class="btn sm" type="button" data-act="mat:slides:'+e.id+'">Slides</button><button class="btn sm" type="button" data-act="mat:resumo:'+e.id+'">Resumo</button><button class="btn sm" type="button" data-act="mat:fontes:'+e.id+'">Fontes</button></div><span class="ev-sub">Valem para os dois horários.</span></div>'+matView(e)+'<div class="kt"><span class="k-lbl">Presença</span><b>'+(adm?'11 presentes':(ab[e.id]?'Ausente':'Presente'))+'</b></div>'}
+    if(e.ty==='cat'&&!upc(e)){var pl=S.play[e.id],mv=S.mats[e.id]&&S.mats[e.id].video;x+=(adm?'<button class="btn sm" type="button" data-act="amat:'+e.id+'">Editar gravação e material</button>':'')+'<div class="kt"><span class="k-lbl">Gravação da aula</span>'+(mv?'<div class="player'+(pl?' playing':'')+'" oncontextmenu="return false">'+(pl?'<video class="pvid" data-vid="'+e.id+'" controls autoplay playsinline controlslist="nodownload noplaybackrate noremoteplayback" disablepictureinpicture disableremoteplayback oncontextmenu="return false"></video>':'<button class="pp" type="button" data-act="play:'+e.id+'" aria-label="Assistir">▶</button><div class="pbar"><i></i></div>')+'</div><span class="ev-sub">Só para assistir. Não dá para baixar.</span>':'<span class="ev-sub">A gravação desta aula ainda não foi enviada.</span>')+'</div><div class="kt"><span class="k-lbl">Material</span><div class="row2"><button class="btn sm" type="button" data-act="mat:slides:'+e.id+'">Slides</button><button class="btn sm" type="button" data-act="mat:resumo:'+e.id+'">Resumo</button><button class="btn sm" type="button" data-act="mat:fontes:'+e.id+'">Fontes</button></div><span class="ev-sub">Valem para os dois horários.</span></div>'+matView(e)+'<div class="kt"><span class="k-lbl">Presença</span><b>'+(adm?presC(e.id)+(presC(e.id)===1?' presente':' presentes'):(S.pres[e.id]?'Presente':'Ausente'))+'</b>'+(adm?presOf(e.id).map(function(p){return '<div class="frow"><span>'+esc(p.nome||'')+'</span><b>'+esc(p.h||'')+'</b></div>'}).join(''):'')+'</div>'}
+
     return x;
   }

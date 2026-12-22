@@ -8,7 +8,8 @@ import vm from 'node:vm';
 const root = join(import.meta.dirname, '..');
 const ctx = {}; ctx.window = ctx;
 vm.runInNewContext(readFileSync(join(root, 'site/js/ev.js'), 'utf8'), ctx);
-const { __EV: EV, __AG: AG } = ctx;
+const { __AG: AG } = ctx;
+const EV = JSON.parse(readFileSync(join(root, 'supabase/dados/eventos-iniciais.json'), 'utf8'));
 const cat = EV.filter((e) => e.ty === 'cat' && e.hs);
 
 test('cada encontro tem dois horários: sábado e o domingo seguinte', () => {
@@ -51,14 +52,23 @@ test('nenhum arquivo do projeto cita ferramentas de IA e a autoria é de Mateus 
   const rev = (x) => x.split('').reverse().join('');
   const termos = ['edualc', 'ciporhtna', 'tpgtahc', 'ianepo', 'tolipoc'].map(rev);
   const walk = (d) => readdirSync(d).flatMap((f) => {
-    if (['node_modules', '.git', 'out'].includes(f)) return [];
+    if (['node_modules', '.git', 'out', 'tmp'].includes(f)) return [];
     const p = join(d, f);
     return statSync(p).isDirectory() ? walk(p) : [p];
   });
   for (const f of walk(root)) {
-    if (!/\.(js|mjs|html|css|md|json|smali|xml|yml)$/.test(f)) continue;
+    if (!/\.(js|mjs|ts|sql|html|css|md|json|smali|xml|yml)$/.test(f)) continue;
     const t = readFileSync(f, 'utf8').toLowerCase();
     for (const k of termos) assert.ok(!t.includes(k), `${f} cita ${k}`);
   }
   assert.equal(JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).author, 'Mateus Quintanilha');
+});
+test('a agenda do servidor usa o mesmo código do app', () => {
+  const fn = readFileSync(join(root, 'supabase/functions/agenda/index.ts'), 'utf8');
+  for (const k of ['function meet(', 'function slot(', 'function ics(', "SALT='missao-ortodoxa-bahia'"]) assert.ok(fn.includes(k), k);
+});
+test('regras do banco: todas as tabelas com acesso por linha e funções de apoio fechadas para visitantes', () => {
+  const sql = readdirSync(join(root, 'supabase/migrations')).map((f) => readFileSync(join(root, 'supabase/migrations', f), 'utf8')).join('\n');
+  for (const t of ['perfis', 'cadastros', 'registros']) assert.match(sql, new RegExp(`alter table public\\.${t} enable row level security`));
+  assert.match(sql, /revoke execute on function public\.meu_papel\(\)[\s\S]*from public, anon/);
 });

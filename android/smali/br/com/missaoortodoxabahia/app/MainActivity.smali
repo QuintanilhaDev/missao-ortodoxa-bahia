@@ -5,6 +5,8 @@
 
 .field private w:Landroid/webkit/WebView;
 
+.field public cb:Landroid/webkit/ValueCallback;
+
 .method public constructor <init>()V
     .locals 0
     invoke-direct {p0}, Landroid/app/Activity;-><init>()V
@@ -43,8 +45,8 @@
     new-instance v1, Lbr/com/missaoortodoxabahia/app/Client;
     invoke-direct {v1, p0}, Lbr/com/missaoortodoxabahia/app/Client;-><init>(Landroid/app/Activity;)V
     invoke-virtual {v0, v1}, Landroid/webkit/WebView;->setWebViewClient(Landroid/webkit/WebViewClient;)V
-    new-instance v1, Landroid/webkit/WebChromeClient;
-    invoke-direct {v1}, Landroid/webkit/WebChromeClient;-><init>()V
+    new-instance v1, Lbr/com/missaoortodoxabahia/app/Chrome;
+    invoke-direct {v1, p0}, Lbr/com/missaoortodoxabahia/app/Chrome;-><init>(Lbr/com/missaoortodoxabahia/app/MainActivity;)V
     invoke-virtual {v0, v1}, Landroid/webkit/WebView;->setWebChromeClient(Landroid/webkit/WebChromeClient;)V
     new-instance v1, Lbr/com/missaoortodoxabahia/app/Dl;
     invoke-direct {v1, p0}, Lbr/com/missaoortodoxabahia/app/Dl;-><init>(Landroid/app/Activity;)V
@@ -67,5 +69,19 @@
     return-void
     :sair
     invoke-super {p0}, Landroid/app/Activity;->onBackPressed()V
+    return-void
+.end method
+
+.method protected onActivityResult(IILandroid/content/Intent;)V
+    .locals 2
+    invoke-super {p0, p1, p2, p3}, Landroid/app/Activity;->onActivityResult(IILandroid/content/Intent;)V
+    iget-object v0, p0, Lbr/com/missaoortodoxabahia/app/MainActivity;->cb:Landroid/webkit/ValueCallback;
+    if-eqz v0, :fim
+    invoke-static {p2, p3}, Landroid/webkit/WebChromeClient$FileChooserParams;->parseResult(ILandroid/content/Intent;)[Landroid/net/Uri;
+    move-result-object v1
+    invoke-interface {v0, v1}, Landroid/webkit/ValueCallback;->onReceiveValue(Ljava/lang/Object;)V
+    const/4 v1, 0x0
+    iput-object v1, p0, Lbr/com/missaoortodoxabahia/app/MainActivity;->cb:Landroid/webkit/ValueCallback;
+    :fim
     return-void
 .end method

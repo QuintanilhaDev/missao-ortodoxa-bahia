@@ -1,0 +1,461 @@
+[
+ {
+  "id": "cq0228",
+  "d": "2026-02-28",
+  "o": 14,
+  "t": "14h",
+  "ty": "cat",
+  "n": "Sacramentos: Ordem",
+  "sub": "Sáb 14h",
+  "w": "Online · Meet",
+  "mat": 1
+ },
+ {
+  "id": "cq0307",
+  "d": "2026-03-07",
+  "o": 14,
+  "t": "14h",
+  "ty": "cat",
+  "n": "Tetrarquia",
+  "sub": "Sáb 14h",
+  "w": "Online · Meet",
+  "mat": 1
+ },
+ {
+  "id": "cq0314",
+  "d": "2026-03-14",
+  "o": 14,
+  "t": "14h",
+  "ty": "cat",
+  "n": "Interior da Igreja Ortodoxa",
+  "sub": "Sáb 14h",
+  "w": "Online · Meet",
+  "mat": 1,
+  "ds": "Arquitetura e Etiqueta"
+ },
+ {
+  "id": "cq0321",
+  "d": "2026-03-21",
+  "o": 14,
+  "t": "14h",
+  "ty": "cat",
+  "n": "Sacramentos: Eucaristia",
+  "sub": "Sáb 14h",
+  "w": "Online · Meet",
+  "mat": 1
+ },
+ {
+  "id": "cq0411",
+  "d": "2026-04-11",
+  "o": 14,
+  "t": "14h",
+  "ty": "cat",
+  "n": "Sacrifício de Cristo",
+  "sub": "Sáb 14h",
+  "w": "Online · Meet",
+  "mat": 1
+ },
+ {
+  "id": "cq0425",
+  "d": "2026-04-25",
+  "o": 14,
+  "t": "14h",
+  "ty": "cat",
+  "n": "Vida Litúrgica Ortodoxa 1",
+  "sub": "Sáb 14h",
+  "w": "Online · Meet",
+  "mat": 1
+ },
+ {
+  "id": "cq0502",
+  "d": "2026-05-02",
+  "o": 14,
+  "t": "14h",
+  "ty": "cat",
+  "n": "Vida Litúrgica Ortodoxa 2",
+  "sub": "Sáb 14h",
+  "w": "Online · Meet",
+  "mat": 1
+ },
+ {
+  "id": "cq0509",
+  "d": "2026-05-09",
+  "o": 14,
+  "t": "14h",
+  "ty": "cat",
+  "n": "Vida Litúrgica Ortodoxa 3",
+  "sub": "Sáb 14h",
+  "w": "Online · Meet",
+  "mat": 1,
+  "ds": "Hino Querubínico até Anáfora"
+ },
+ {
+  "id": "cq0523",
+  "d": "2026-05-23",
+  "o": 14,
+  "t": "14h",
+  "ty": "cat",
+  "n": "Vida Litúrgica Ortodoxa 4",
+  "sub": "Sáb 14h",
+  "w": "Online · Meet",
+  "mat": 1
+ },
+ {
+  "id": "cq0530",
+  "d": "2026-05-30",
+  "o": 14,
+  "t": "14h",
+  "ty": "cat",
+  "n": "Sacramentos: Batismo e Crisma",
+  "sub": "Sáb 14h",
+  "w": "Online · Meet",
+  "mat": 1
+ },
+ {
+  "id": "cq0606",
+  "d": "2026-06-06",
+  "o": 14,
+  "t": "14h",
+  "ty": "cat",
+  "n": "Sacramentos: Confissão",
+  "sub": "Sáb 14h",
+  "w": "Online · Meet",
+  "mat": 1
+ },
+ {
+  "id": "cq0613",
+  "d": "2026-06-13",
+  "o": 14,
+  "t": "14h",
+  "ty": "cat",
+  "n": "Sacramentos: Unção",
+  "sub": "Sáb 14h",
+  "w": "Online · Meet",
+  "mat": 1
+ },
+ {
+  "id": "cq0627",
+  "d": "2026-06-27",
+  "o": 14,
+  "t": "14h",
+  "ty": "cat",
+  "n": "Sacramentos: Matrimônio",
+  "sub": "Sáb 14h",
+  "w": "Online · Meet",
+  "mat": 1
+ },
+ {
+  "id": "cq0711",
+  "d": "2026-07-11",
+  "o": 14,
+  "t": "14h",
+  "ty": "cat",
+  "n": "Monasticismo",
+  "sub": "Sáb 14h",
+  "w": "Online · Meet",
+  "mat": 1
+ },
+ {
+  "id": "cq0718",
+  "d": "2026-07-18",
+  "o": 14,
+  "t": "14h",
+  "ty": "cat",
+  "n": "O Sepultamento Ortodoxo",
+  "sub": "Sáb 14h",
+  "w": "Online · Meet",
+  "mat": 1
+ },
+ {
+  "id": "cq0801",
+  "d": "2026-08-01",
+  "o": 14,
+  "t": "14h",
+  "ty": "cat",
+  "n": "Introdução aos 7 Concílios Ecumênicos e Dogmas",
+  "sub": "Sáb 14h",
+  "w": "Online · Meet",
+  "mat": 1
+ },
+ {
+  "id": "cq0808",
+  "d": "2026-08-08",
+  "o": 14,
+  "t": "14h",
+  "ty": "cat",
+  "n": "I: Concílio Ecumênico de Nicéia",
+  "sub": "Sáb 14h",
+  "w": "Online · Meet",
+  "mat": 1
+ },
+ {
+  "id": "cq0822",
+  "d": "2026-08-22",
+  "o": 14,
+  "t": "14h",
+  "ty": "cat",
+  "n": "II: Primeiro Concílio de Constantinopla",
+  "sub": "Sáb 14h",
+  "w": "Online · Meet",
+  "mat": 1
+ },
+ {
+  "id": "cq0829",
+  "d": "2026-08-29",
+  "o": 14,
+  "t": "14h",
+  "ty": "cat",
+  "n": "III: Concílio de Éfeso",
+  "sub": "Sáb 14h",
+  "w": "Online · Meet",
+  "mat": 1
+ },
+ {
+  "id": "cq0912",
+  "d": "2026-09-12",
+  "o": 14,
+  "t": "14h",
+  "ty": "cat",
+  "n": "IV: Concílio de Calcedônia",
+  "sub": "Sáb 14h",
+  "w": "Online · Meet",
+  "mat": 1
+ },
+ {
+  "id": "cq0926",
+  "d": "2026-09-26",
+  "o": 14,
+  "t": "14h",
+  "ty": "cat",
+  "n": "V: Segundo Concílio de Constantinopla (553)",
+  "sub": "Sáb 14h",
+  "w": "Online · Meet",
+  "mat": 1
+ },
+ {
+  "id": "cq1003",
+  "d": "2026-10-03",
+  "o": 14,
+  "t": "14h",
+  "ty": "cat",
+  "n": "VI: Terceiro Concílio de Constantinopla",
+  "sub": "Sáb 14h",
+  "w": "Online · Meet",
+  "mat": 1
+ },
+ {
+  "id": "cq1010",
+  "d": "2026-10-10",
+  "o": 14,
+  "t": "14h",
+  "ty": "cat",
+  "n": "VII: Segundo Concílio de Niceia",
+  "sub": "Sáb 14h",
+  "w": "Online · Meet",
+  "mat": 1
+ },
+ {
+  "id": "l0",
+  "d": "2026-12-06",
+  "o": 9,
+  "t": "10h30",
+  "ty": "lit",
+  "n": "Divina Liturgia",
+  "w": "Rua Itaquaraci, 278E · Lobato"
+ },
+ {
+  "id": "c1",
+  "d": "2026-12-12",
+  "o": 14,
+  "t": "14h",
+  "ty": "cat",
+  "n": "Sacramentos: Eucaristia",
+  "ds": "Pão e vinho, epiclese e comunhão",
+  "sub": "",
+  "w": "Online · Meet",
+  "rs": 1,
+  "c": [
+   9,
+   2,
+   1
+  ],
+  "hs": 1,
+  "d2": "2026-12-13"
+ },
+ {
+  "id": "lit",
+  "d": "2026-12-13",
+  "o": 9,
+  "t": "10h30",
+  "ty": "lit",
+  "n": "Divina Liturgia",
+  "w": "Rua Itaquaraci, 278E · Lobato",
+  "rs": 1,
+  "c": [
+   18,
+   5,
+   3
+  ]
+ },
+ {
+  "id": "ag",
+  "d": "2026-12-13",
+  "o": 12,
+  "t": "após",
+  "ty": "agape",
+  "n": "Ágape",
+  "sub": "a Divina Liturgia",
+  "w": "Rua Itaquaraci, 278E · Lobato"
+ },
+ {
+  "id": "o1",
+  "d": "2026-12-16",
+  "o": 19,
+  "t": "19h",
+  "ty": "out",
+  "n": "Reunião de planejamento da missão",
+  "w": "Rua Itaquaraci, 278E · Lobato",
+  "rs": 1,
+  "c": [
+   10,
+   3,
+   2
+  ]
+ },
+ {
+  "id": "bat",
+  "d": "2026-12-19",
+  "o": 10,
+  "t": "10h",
+  "ty": "rec",
+  "n": "Recepção de Helena",
+  "sub": "Batismo, crisma e Eucaristia",
+  "w": "Rua Itaquaraci, 278E · Lobato",
+  "rs": 1,
+  "c": [
+   12,
+   4,
+   2
+  ]
+ },
+ {
+  "id": "c2",
+  "d": "2026-12-19",
+  "o": 14,
+  "t": "14h",
+  "ty": "cat",
+  "n": "Vida Litúrgica Ortodoxa 1",
+  "sub": "",
+  "w": "Online · Meet",
+  "rs": 1,
+  "c": [
+   8,
+   3,
+   1
+  ],
+  "hs": 1,
+  "d2": "2026-12-20"
+ },
+ {
+  "id": "l1",
+  "d": "2026-12-20",
+  "o": 9,
+  "t": "10h30",
+  "ty": "lit",
+  "n": "Divina Liturgia",
+  "w": "Rua Itaquaraci, 278E · Lobato",
+  "rs": 1,
+  "c": [
+   16,
+   6,
+   4
+  ]
+ },
+ {
+  "id": "l2",
+  "d": "2026-12-27",
+  "o": 9,
+  "t": "10h30",
+  "ty": "lit",
+  "n": "Divina Liturgia",
+  "w": "Rua Itaquaraci, 278E · Lobato",
+  "rs": 1,
+  "c": [
+   15,
+   4,
+   3
+  ]
+ },
+ {
+  "id": "cn0",
+  "d": "2027-01-09",
+  "o": 14,
+  "t": "14h",
+  "ty": "cat",
+  "n": "Confissão",
+  "sub": "",
+  "w": "Online · Meet",
+  "rs": 1,
+  "c": [
+   8,
+   2,
+   1
+  ],
+  "hs": 1,
+  "d2": "2027-01-10"
+ },
+ {
+  "id": "cn1",
+  "d": "2027-01-16",
+  "o": 14,
+  "t": "14h",
+  "ty": "cat",
+  "n": "Unção",
+  "sub": "",
+  "w": "Online · Meet",
+  "rs": 1,
+  "c": [
+   9,
+   3,
+   1
+  ],
+  "hs": 1,
+  "d2": "2027-01-17"
+ },
+ {
+  "id": "cn2",
+  "d": "2027-01-23",
+  "o": 14,
+  "t": "14h",
+  "ty": "cat",
+  "n": "Matrimônio",
+  "sub": "",
+  "w": "Online · Meet",
+  "rs": 1,
+  "c": [
+   10,
+   2,
+   1
+  ],
+  "hs": 1,
+  "d2": "2027-01-24"
+ },
+ {
+  "id": "cn3",
+  "d": "2027-01-30",
+  "o": 14,
+  "t": "14h",
+  "ty": "cat",
+  "n": "Monasticismo",
+  "sub": "",
+  "w": "Online · Meet",
+  "rs": 1,
+  "c": [
+   11,
+   3,
+   1
+  ],
+  "hs": 1,
+  "d2": "2027-01-31"
+ }
+]
