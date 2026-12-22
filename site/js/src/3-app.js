@@ -77,7 +77,8 @@
     else if(x==='libnew')S.libForm=true;
     else if(x==='libcancel')S.libForm=false;
     else if(x==='libsave')libSave();
-    else if(x.indexOf('libdel:')===0){var ld=x.slice(7);S.lib=S.lib.filter(function(z){return z.id!==ld})}
+    else if(x.indexOf('libdel:')===0){var ld=x.slice(7);S.lib.filter(function(z){return z.id===ld}).forEach(arquivoDel);S.lib=S.lib.filter(function(z){return z.id!==ld})}
+
     else if(x.indexOf('alt:')===0){var ai=x.split(':')[1];S.alt[ai]=!S.alt[ai]}
     else if(x==='present')S.present=true;
     else if(x==='evback'){S.ev=null;S.editing=false;S.confirmDel=false;S.mat=null}

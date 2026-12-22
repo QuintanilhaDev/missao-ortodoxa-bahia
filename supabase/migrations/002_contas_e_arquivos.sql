@@ -132,3 +132,9 @@ revoke execute on function public.registros_antes(), public.perfis_antes() from 
 grant execute on function public.meu_papel(), public.gestao(), public.adm_contas(),
   public.pode_ver(text, uuid, jsonb), public.pode_inserir(text, text, uuid, jsonb),
   public.pode_alterar(text, uuid, jsonb), public.pode_apagar(text, uuid) to authenticated;
+
+-- A gestão lista e apaga arquivos públicos; cada pessoa lista as próprias fotos.
+create policy arquivos_gestao_listar on storage.objects for select to authenticated
+  using (bucket_id in ('fontes','coro') and (select public.gestao()));
+create policy arquivos_foto_listar on storage.objects for select to authenticated
+  using (bucket_id = 'fotos' and (storage.foldername(name))[1] = (select auth.uid())::text);
