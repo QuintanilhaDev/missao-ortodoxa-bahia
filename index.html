@@ -1,4 +1,28 @@
-<!doctype html><html lang="pt-BR"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<!doctype html><html lang="pt-BR"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}
+/* Entrada, cadastro público e avisos */
+.device.fora .appbar,.device.fora #tabs,.device.fora .bottom{display:none!important}
+.device.fora .screen{padding-left:0!important}
+.device.fora #content{width:100%;box-sizing:border-box;padding:max(32px,env(safe-area-inset-top)) max(20px,calc((100% - 440px)/2)) 40px!important}
+.device.fora #content .btn.wide{width:100%}
+.fora-top{display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px;margin:12px 0 8px}
+.fora-top img{width:88px;height:88px;border-radius:50%}
+.fora-top h1{font-size:1.35rem;margin:0;font-weight:600;letter-spacing:-.01em}
+.fora-sub{text-align:center;color:var(--muted);margin:0 0 6px;font-size:.9rem}
+.fora-links{justify-content:space-between;margin-top:6px}
+.hint.err{color:#e0796b;font-weight:500}
+.device[data-th=light] .hint.err{color:#b23b2b}
+#toast{position:fixed;left:50%;bottom:max(24px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:50;background:#2a1f1c;color:#fff;padding:12px 18px;border-radius:14px;font-size:.88rem;max-width:min(92vw,520px);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+#toast.ok{background:#24402c}
+body.busy{cursor:progress}
+body.busy #content button,body.busy #content a.btn{pointer-events:none;opacity:.65}
+.adm-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.adm-grid .kt{margin:0}
+@media (min-width:700px){.adm-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kpi .k-num{font-size:1.7rem;line-height:1.1}
+.kpi .k-sub{font-size:.75rem}
+.kt[data-go],.kt[data-act]{cursor:pointer}
+button.att{font:inherit;cursor:pointer}
+</style>
 <title>Sistema da Missão · Missão Ortodoxa da Bahia</title>
 <meta name="author" content="Mateus Quintanilha">
 <meta name="robots" content="noindex">
@@ -369,5 +393,7 @@ html,body{background:#0A0807}
 <script src="js/lcd.js"></script>
 <script src="js/fol.js"></script>
 <script src="js/ev.js"></script>
+<script src="js/supabase.js"></script>
+<script src="js/config.js"></script>
 <script src="js/app.js"></script>
 </body></html>
