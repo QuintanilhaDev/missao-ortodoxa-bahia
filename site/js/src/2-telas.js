@@ -376,7 +376,7 @@
         h+='<div class="kt"><span class="k-lbl">Santos e festas</span>'+sl.map(function(z){return '<div class="lcrow">'+esc(z)+'</div>'}).join('')+'</div>';
         var rr=qrow('Evangelho do Orthros',o.m)+qrow('Antigo Testamento',o.o)+qrow('Epístola',o.e)+qrow('Evangelho',o.g);
         if(rr)h+='<div class="kt"><span class="k-lbl">Leituras</span>'+rr+'</div>';
-        return h+'<div class="hint">Fonte: calendário Orthodox Feasts da Arquidiocese Grega Ortodoxa da América. Os nomes dos santos e das festas estão como no original, em inglês. As referências bíblicas estão abreviadas em português.</div>';
+        return h+'<div class="hint">Fonte: calendário litúrgico da Arquidiocese Grega Ortodoxa da América, em tradução para o português. As referências bíblicas estão abreviadas.</div>';
       }
       var t=LC.filter(function(e){return e.d===TODAY})[0];
       if(t)h+='<div class="kc k1" data-lc="'+t.d+'" role="button" tabindex="0"><span class="k-tag">Hoje</span><div class="k-t">'+esc(t.n)+'</div><div class="k-when">'+lab(t.d)+'</div><div class="k-line">'+FL[t.f]+'</div><div class="k-line">'+t.rd+'</div></div>';
