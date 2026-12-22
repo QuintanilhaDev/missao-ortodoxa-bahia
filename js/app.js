@@ -839,7 +839,8 @@
     else if(x==='libnew')S.libForm=true;
     else if(x==='libcancel')S.libForm=false;
     else if(x==='libsave')libSave();
-    else if(x.indexOf('libdel:')===0){var ld=x.slice(7);S.lib=S.lib.filter(function(z){return z.id!==ld})}
+    else if(x.indexOf('libdel:')===0){var ld=x.slice(7);S.lib.filter(function(z){return z.id===ld}).forEach(arquivoDel);S.lib=S.lib.filter(function(z){return z.id!==ld})}
+
     else if(x.indexOf('alt:')===0){var ai=x.split(':')[1];S.alt[ai]=!S.alt[ai]}
     else if(x==='present')S.present=true;
     else if(x==='evback'){S.ev=null;S.editing=false;S.confirmDel=false;S.mat=null}
@@ -1260,6 +1261,9 @@
   function nomeArq(f){return Date.now()+'-'+String(f.name||'arquivo').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9.]+/g,'-').slice(-60)}
   function enviar(bucket,path,f){if(f.size>50*1024*1024)return Promise.reject(new Error('O arquivo passa de 50 MB.'));return sb.storage.from(bucket).upload(path,f,{contentType:f.type||undefined,upsert:false}).then(function(r){if(r.error)throw r.error;return path})}
   function publico(bucket,path){return sb.storage.from(bucket).getPublicUrl(path).data.publicUrl}
+  /* Material removido da biblioteca: o arquivo enviado também sai do armazenamento. */
+  function arquivoDel(l){var m=/\/object\/public\/fontes\/(.+)$/.exec(l.u||'');if(m)sb.storage.from('fontes').remove([decodeURIComponent(m[1])])}
+
   function fotoSave(f){
     if(f.size>5*1024*1024){toast('A foto passa de 5 MB.');return}
     busy(1);enviar('fotos',S.uid+'/'+Date.now()+'.'+ext(f),f).then(function(p){var u=publico('fotos',p);return sb.from('perfis').update({foto:u}).eq('id',S.uid).then(function(r){if(r.error)throw r.error;S.me.foto=u})})
